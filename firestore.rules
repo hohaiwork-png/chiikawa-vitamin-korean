@@ -1,0 +1,161 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection userProgress (ID: Firebase Auth UID) ->
+//   uid: string (required, immutable, == userId, size <= 128)
+//   schemaVersion: int (required, == 2)
+//   displayName: string (required, size 1..80)
+//   activeBook: int (required, 1 or 2)
+//   activeUnitId: string (required, size 1..16)
+//   ttsRate: number (required, 0.5..1.5)
+//   soundOn: bool (required)
+//   hearts: int (required, 0..5)
+//   streak: int (required, 0..10000)
+//   bestStreak: int (required, 0..10000)
+//   streakFreezes: int (required, 0..2)
+//   lastStudyDate: string (required, size <= 16)
+//   lastFreezeGrantWeek: string (required, size <= 16)
+//   xp: int (required, 0..10000000)
+//   dailyXp: int (required, 0..100000)
+//   dailyGoal: int (required, 20..500)
+//   dailyDate: string (required, size 1..16)
+//   dailyQuests: list (required, size <= 5)
+//   completedUnits: list (required, size <= 30)
+//   spokenUnits: list (required, size <= 30)
+//   roleplayCompletedUnits: list (required, size <= 30)
+//   masteredWords: list (required, size <= 250)
+//   writtenWords: list (required, size <= 300)
+//   canvasBestScores: map (required, keys <= 300)
+//   srsCards: map (required, keys <= 250)
+//   mistakeBank: list (required, size <= 100)
+//   unlockedBadges: list (required, size <= 30)
+//   topikBestScores: map (required, keys <= 10)
+//   createdAt: int (required, immutable, > 0)
+//   updatedAt: int (required, > 0)
+//
+// Access Matrix:
+// Collection userProgress ->
+//   get: owner only (request.auth.uid == userId)
+//   list: denied (private per-user documents; client reads single doc by UID)
+//   create: owner only (request.auth.uid == userId && request.resource.data.uid == userId && isValidProgress)
+//   update: owner only (request.auth.uid == userId && areImmutableFieldsUnchanged(['uid', 'createdAt']) && isValidProgress)
+//   delete: owner only (request.auth.uid == userId)
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function progressFields() {
+      return [
+        'uid',
+        'schemaVersion',
+        'displayName',
+        'activeBook',
+        'activeUnitId',
+        'ttsRate',
+        'soundOn',
+        'hearts',
+        'streak',
+        'bestStreak',
+        'streakFreezes',
+        'lastStudyDate',
+        'lastFreezeGrantWeek',
+        'xp',
+        'dailyXp',
+        'dailyGoal',
+        'dailyDate',
+        'dailyQuests',
+        'completedUnits',
+        'spokenUnits',
+        'roleplayCompletedUnits',
+        'masteredWords',
+        'writtenWords',
+        'canvasBestScores',
+        'srsCards',
+        'mistakeBank',
+        'unlockedBadges',
+        'topikBestScores',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidProgressScalars(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.schemaVersion is int && data.schemaVersion == 2
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.activeBook is int && (data.activeBook == 1 || data.activeBook == 2)
+        && data.activeUnitId is string && data.activeUnitId.size() >= 1 && data.activeUnitId.size() <= 16
+        && data.ttsRate is number && data.ttsRate >= 0.5 && data.ttsRate <= 1.5
+        && data.soundOn is bool
+        && data.hearts is int && data.hearts >= 0 && data.hearts <= 5
+        && data.streak is int && data.streak >= 0 && data.streak <= 10000
+        && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000
+        && data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 2
+        && data.lastStudyDate is string && data.lastStudyDate.size() <= 16
+        && data.lastFreezeGrantWeek is string && data.lastFreezeGrantWeek.size() <= 16
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.dailyXp is int && data.dailyXp >= 0 && data.dailyXp <= 100000
+        && data.dailyGoal is int && data.dailyGoal >= 20 && data.dailyGoal <= 500
+        && data.dailyDate is string && data.dailyDate.size() >= 1 && data.dailyDate.size() <= 16
+        && data.createdAt is int && data.createdAt > 0
+        && data.updatedAt is int && data.updatedAt >= data.createdAt;
+    }
+
+    function isValidProgressCollections(data) {
+      return data.dailyQuests is list && data.dailyQuests.size() <= 5
+        && data.completedUnits is list && data.completedUnits.size() <= 30
+        && data.spokenUnits is list && data.spokenUnits.size() <= 30
+        && data.roleplayCompletedUnits is list && data.roleplayCompletedUnits.size() <= 30
+        && data.masteredWords is list && data.masteredWords.size() <= 250
+        && data.writtenWords is list && data.writtenWords.size() <= 300
+        && data.canvasBestScores is map && data.canvasBestScores.keys().size() <= 300
+        && data.srsCards is map && data.srsCards.keys().size() <= 250
+        && data.mistakeBank is list && data.mistakeBank.size() <= 100
+        && data.unlockedBadges is list && data.unlockedBadges.size() <= 30
+        && data.topikBestScores is map && data.topikBestScores.keys().size() <= 10;
+    }
+
+    function isValidProgress(data) {
+      return hasRequiredFields(data, progressFields())
+        && hasOnlyAllowedFields(data, progressFields())
+        && isValidProgressScalars(data)
+        && isValidProgressCollections(data);
+    }
+
+    match /userProgress/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && isValidProgress(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+        && isValidProgress(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
