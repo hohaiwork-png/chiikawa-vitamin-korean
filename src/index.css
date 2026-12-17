@@ -92,7 +92,6 @@
 /* Explicitly preserve bright cream text on cocoa-adapted dark containers */
 [data-theme='dark'] nav .text-\[\#6E5644\],
 [data-theme='dark'] .bg-\[\#FFF7E6\],
-[data-theme='dark'] .bg-\[\#FFF7E6\] > .text-\[\#564238\],
 [data-theme='dark'] .bg-\[\#FFF7E6\] > .text-\[\#6E5644\],
 [data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#564238\],
 [data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#6E5644\],
@@ -108,8 +107,11 @@
   color: #D7C4B6 !important;
 }
 
-/* Keep dark espresso text crisp ONLY on actual bright pastel pills/buttons/cards inside dark mode */
+/* Keep dark espresso text crisp ONLY on actual bright pastel pills/buttons/cards & white buttons inside dark mode */
 [data-theme='dark'] .pastel-chip,
+[data-theme='dark'] button.bg-white,
+[data-theme='dark'] a.bg-white,
+[data-theme='dark'] nav button.bg-\[\#FFB8D0\],
 [data-theme='dark'] .bg-\[\#FFE0EB\],
 [data-theme='dark'] .bg-\[\#FFF2CC\],
 [data-theme='dark'] .bg-\[\#FFB8D0\],
@@ -128,6 +130,12 @@
 [data-theme='dark'] .bg-\[\#FFE5D4\],
 [data-theme='dark'] [class*='from-[#'],
 [data-theme='dark'] [style*='background-color'] {
+  color: #4A372D !important;
+}
+
+[data-theme='dark'] .chii-card button.bg-white,
+[data-theme='dark'] .chii-card a.bg-white {
+  background-color: #FFFFFF !important;
   color: #4A372D !important;
 }
 
