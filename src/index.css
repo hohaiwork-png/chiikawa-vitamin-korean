@@ -5,17 +5,34 @@
 @layer base {
   :root {
     --chii-bg: #FFFBF7;
+    --chii-surface: #FFFFFF;
+    --chii-surface-soft: #FFF8F1;
     --chii-ink: #564238;
+    --chii-ink-muted: #7D6654;
     --chii-border: #F4E1E6;
+    --chii-dot: #F5D0DE;
+    --chii-shadow: rgba(86, 66, 56, 0.14);
+  }
+
+  [data-theme='dark'] {
+    --chii-bg: #231B17;
+    --chii-surface: #2E241F;
+    --chii-surface-soft: #372B25;
+    --chii-ink: #FBF3EC;
+    --chii-ink-muted: #D5C2B4;
+    --chii-border: #4B3A31;
+    --chii-dot: #3B2D26;
+    --chii-shadow: rgba(0, 0, 0, 0.38);
   }
 
   body {
-    background-color: #FFFBF7;
-    background-image: radial-gradient(#F5D0DE 0.9px, transparent 0.9px);
+    background-color: var(--chii-bg);
+    background-image: radial-gradient(var(--chii-dot) 0.9px, transparent 0.9px);
     background-size: 24px 24px;
-    color: #564238;
+    color: var(--chii-ink);
     font-family: 'Inter', 'Noto Sans KR', system-ui, sans-serif;
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 }
 
@@ -24,10 +41,92 @@
 }
 
 .chii-card {
-  background: #FFFFFF;
-  border: 2px solid #F4E1E6;
+  background: var(--chii-surface);
+  border: 2px solid var(--chii-border);
   border-radius: 1.75rem;
-  box-shadow: 0 6px 20px -10px rgba(86, 66, 56, 0.14);
+  box-shadow: 0 6px 20px -10px var(--chii-shadow);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Warm Cocoa Dark Mode harmonized surface & ink mappings (zero purple-on-dark) */
+[data-theme='dark'] header,
+[data-theme='dark'] nav.mobile-bottom-nav {
+  background-color: rgba(35, 27, 23, 0.95) !important;
+  border-color: #4B3A31 !important;
+}
+
+[data-theme='dark'] .chii-card .bg-white,
+[data-theme='dark'] .bg-white.chii-surface-adapt {
+  background-color: #362A24 !important;
+}
+
+[data-theme='dark'] .bg-\[\#FFFBF7\],
+[data-theme='dark'] .bg-\[\#FFFDFB\],
+[data-theme='dark'] .bg-\[\#FFFDF9\],
+[data-theme='dark'] .bg-\[\#FFF9F4\],
+[data-theme='dark'] .bg-\[\#FFF8F1\] {
+  background-color: #352923 !important;
+}
+
+[data-theme='dark'] .bg-\[\#FFF7E6\] {
+  background-color: #3A2D26 !important;
+}
+
+[data-theme='dark'] .border-\[\#F4E1E6\],
+[data-theme='dark'] .border-\[\#F2DFE4\],
+[data-theme='dark'] .border-\[\#F2E2D2\] {
+  border-color: #4E3D34 !important;
+}
+
+[data-theme='dark'] .text-\[\#564238\],
+[data-theme='dark'] .text-\[\#4A372D\] {
+  color: #FBF3EC;
+}
+
+[data-theme='dark'] .text-\[\#6E5644\],
+[data-theme='dark'] .text-\[\#7D6654\],
+[data-theme='dark'] .text-\[\#8C7360\] {
+  color: #D7C4B6;
+}
+
+/* Keep dark espresso text crisp when placed on bright pastel badges/buttons inside dark mode */
+[data-theme='dark'] .pastel-chip,
+[data-theme='dark'] [class*='bg-[#FFE'],
+[data-theme='dark'] [class*='bg-[#FFF2'],
+[data-theme='dark'] [class*='bg-[#DCF'],
+[data-theme='dark'] [class*='bg-[#D6F'],
+[data-theme='dark'] [class*='bg-[#D4F'],
+[data-theme='dark'] [class*='bg-[#EAE'],
+[data-theme='dark'] [class*='bg-[#FFB'],
+[data-theme='dark'] [class*='bg-[#A8D'],
+[data-theme='dark'] [class*='bg-[#A3E'],
+[data-theme='dark'] [class*='bg-[#CBB'],
+[data-theme='dark'] [class*='bg-[#E4F'],
+[data-theme='dark'] [class*='bg-[#F9D'],
+[data-theme='dark'] [class*='bg-[#DDE'],
+[data-theme='dark'] [class*='from-[#'] {
+  color: #4A372D !important;
+}
+
+[data-theme='dark'] [class*='from-[#'] .text-\[\#564238\],
+[data-theme='dark'] [class*='bg-[#FF'] .text-\[\#564238\],
+[data-theme='dark'] [class*='bg-[#D'] .text-\[\#564238\],
+[data-theme='dark'] [class*='bg-[#E'] .text-\[\#564238\] {
+  color: #4A372D !important;
+}
+
+[data-theme='dark'] [class*='from-[#'] .text-\[\#6E5644\],
+[data-theme='dark'] [class*='from-[#'] .text-\[\#7D6654\],
+[data-theme='dark'] [class*='from-[#'] .text-\[\#8C7360\] {
+  color: #5E4739 !important;
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] textarea,
+[data-theme='dark'] select {
+  background-color: #2A201B;
+  color: #FBF3EC;
+  border-color: #574439;
 }
 
 .btn-3d {
@@ -120,6 +219,40 @@
   }
 }
 
+@keyframes mascotBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-6px) scale(1.04);
+  }
+}
+
+@keyframes mascotWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes floatCoin {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.1);
+  }
+}
+
 .animate-fade {
   animation: fadeSlide 0.24s ease-out;
 }
@@ -130,4 +263,16 @@
 
 .float-slow {
   animation: floatSlow 3.2s ease-in-out infinite;
+}
+
+.mascot-bounce {
+  animation: mascotBounce 0.9s ease-in-out infinite;
+}
+
+.mascot-wiggle {
+  animation: mascotWiggle 0.45s ease-in-out;
+}
+
+.float-coin {
+  animation: floatCoin 0.95s ease-out forwards;
 }

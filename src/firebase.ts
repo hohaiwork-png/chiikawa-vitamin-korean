@@ -92,18 +92,20 @@ export interface CloudProgressDocument {
   spokenUnits: string[];
   roleplayCompletedUnits: string[];
   masteredWords: string[];
+  masteredGrammar: string[];
   writtenWords: string[];
   canvasBestScores: Record<string, number>;
   srsCards: UserProgressState['srsCards'];
   mistakeBank: UserProgressState['mistakeBank'];
   unlockedBadges: string[];
   topikBestScores: Record<string, number>;
+  cafeRpg: UserProgressState['cafeRpg'];
   createdAt: number;
   updatedAt: number;
 }
 
 /**
- * Serializes UserProgressState into the exact 30-field schema validated by firestore.rules.
+ * Serializes UserProgressState into the exact schema validated by firestore.rules.
  */
 export function serializeProgressForFirestore(
   state: UserProgressState,
@@ -119,6 +121,23 @@ export function serializeProgressForFirestore(
 
   const clampEntries = <T,>(obj: Record<string, T>, max: number): Record<string, T> =>
     Object.fromEntries(Object.entries(obj || {}).slice(0, max));
+
+  const rawRpg = state.cafeRpg;
+  const companion =
+    rawRpg?.companion === 'hachiware' || rawRpg?.companion === 'usagi'
+      ? rawRpg.companion
+      : 'chiikawa';
+  const berryCoins = Math.max(0, Math.min(10000000, Math.round(rawRpg?.berryCoins ?? 50)));
+  const totalCoinsEarned = Math.max(
+    berryCoins,
+    Math.min(10000000, Math.round(rawRpg?.totalCoinsEarned ?? berryCoins)),
+  );
+  const minigameBestScores: Record<string, number> = {};
+  for (const [k, v] of Object.entries(rawRpg?.minigameBestScores || {}).slice(0, 20)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      minigameBestScores[k] = Math.round(v);
+    }
+  }
 
   return {
     uid: uid.slice(0, 128),
@@ -142,13 +161,33 @@ export function serializeProgressForFirestore(
     completedUnits: (state.completedUnits || []).slice(0, 30),
     spokenUnits: (state.spokenUnits || []).slice(0, 30),
     roleplayCompletedUnits: (state.roleplayCompletedUnits || []).slice(0, 30),
-    masteredWords: (state.masteredWords || []).slice(0, 250),
-    writtenWords: (state.writtenWords || []).slice(0, 300),
-    canvasBestScores: clampEntries(state.canvasBestScores || {}, 300),
-    srsCards: clampEntries(state.srsCards || {}, 250),
+    masteredWords: (state.masteredWords || []).slice(0, 1000),
+    masteredGrammar: (state.masteredGrammar || []).slice(0, 150),
+    writtenWords: (state.writtenWords || []).slice(0, 500),
+    canvasBestScores: clampEntries(state.canvasBestScores || {}, 500),
+    srsCards: clampEntries(state.srsCards || {}, 1000),
     mistakeBank: (state.mistakeBank || []).slice(0, 100),
     unlockedBadges: (state.unlockedBadges || []).slice(0, 30),
     topikBestScores: clampEntries(state.topikBestScores || {}, 10),
+    cafeRpg: {
+      companion,
+      berryCoins,
+      totalCoinsEarned,
+      ownedItems: (rawRpg?.ownedItems || []).slice(0, 40),
+      equippedDecor: (rawRpg?.equippedDecor || []).slice(0, 16),
+      equippedOutfit: (rawRpg?.equippedOutfit || '').slice(0, 40),
+      unlockedRecipes: (rawRpg?.unlockedRecipes || ['recipe-americano', 'recipe-strawberry-cake']).slice(
+        0,
+        24,
+      ),
+      defeatedBosses: (rawRpg?.defeatedBosses || []).slice(0, 20),
+      powerUps: {
+        hint5050: Math.max(0, Math.min(99, Math.round(rawRpg?.powerUps?.hint5050 ?? 1))),
+        heartPotion: Math.max(0, Math.min(99, Math.round(rawRpg?.powerUps?.heartPotion ?? 1))),
+      },
+      doubleCoinUntil: Math.max(0, Math.floor(rawRpg?.doubleCoinUntil ?? 0)),
+      minigameBestScores,
+    },
     createdAt,
     updatedAt,
   };

@@ -2,8 +2,32 @@ import type { Chapter, Unit, VocabEntry } from '../types/curriculum';
 import { CHAPTERS } from './chapters';
 import { BOOK1_UNITS } from './book1';
 import { BOOK2_UNITS } from './book2';
+import {
+  TOPIC_PACKS,
+  GRAMMAR_COMPARISONS,
+  GRAMMAR_DRILLS,
+  getTopicPack,
+  getTopicsForUnit,
+  getComparisonsForTopic,
+  getDrillsForTopic,
+  getAllSupplementalGrammar,
+  getAllTopicVocab,
+} from './topics';
 
-export { CHAPTERS, BOOK1_UNITS, BOOK2_UNITS };
+export {
+  CHAPTERS,
+  BOOK1_UNITS,
+  BOOK2_UNITS,
+  TOPIC_PACKS,
+  GRAMMAR_COMPARISONS,
+  GRAMMAR_DRILLS,
+  getTopicPack,
+  getTopicsForUnit,
+  getComparisonsForTopic,
+  getDrillsForTopic,
+  getAllSupplementalGrammar,
+  getAllTopicVocab,
+};
 
 export const UNITS: Unit[] = [...BOOK1_UNITS, ...BOOK2_UNITS];
 
@@ -16,6 +40,7 @@ export function getChapter(id: string): Chapter | undefined {
 }
 
 let cachedVocab: VocabEntry[] | null = null;
+let cachedCombinedVocab: VocabEntry[] | null = null;
 
 export function getAllVocab(): VocabEntry[] {
   if (cachedVocab) return cachedVocab;
@@ -28,11 +53,18 @@ export function getAllVocab(): VocabEntry[] {
         unitId: unit.id,
         unitCode: `Q${unit.book} • ${unit.code}`,
         book: unit.book,
+        source: 'Vitamin Korean',
       });
     });
   }
   cachedVocab = list;
   return list;
+}
+
+export function getAllCombinedVocab(): VocabEntry[] {
+  if (cachedCombinedVocab) return cachedCombinedVocab;
+  cachedCombinedVocab = [...getAllVocab(), ...getAllTopicVocab()];
+  return cachedCombinedVocab;
 }
 
 export function getNextRecommendedUnit(completedUnits: string[], activeBook: 1 | 2): Unit {

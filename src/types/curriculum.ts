@@ -1,4 +1,5 @@
 export type MascotId = 'chiikawa' | 'hachiware' | 'usagi';
+export type MascotMood = 'happy' | 'cheer' | 'thinking' | 'proud';
 
 export interface ChapterCulture {
   title: string;
@@ -38,11 +39,37 @@ export interface VocabItem {
   cat: string;
 }
 
+export type VocabSource = 'Vitamin Korean' | 'TOPIK I' | 'Sejong' | 'TTMIK';
+export type PartOfSpeech = 'N' | 'V' | 'Adj' | 'Adv' | 'Expr';
+
+export interface TopicVocabItem {
+  id: string;
+  ko: string;
+  vi: string;
+  pos: PartOfSpeech;
+  source: VocabSource;
+  level: 'TOPIK 1-1' | 'TOPIK 1-2';
+  hanjaVi?: string;
+  collocation: string;
+  example: { ko: string; vi: string };
+  synonym?: string;
+  antonym?: string;
+}
+
 export interface VocabEntry extends VocabItem {
   id: string;
   unitId: string;
   unitCode: string;
   book: 1 | 2;
+  topicId?: string;
+  topicTitle?: string;
+  pos?: PartOfSpeech;
+  source?: VocabSource;
+  hanjaVi?: string;
+  collocation?: string;
+  example?: { ko: string; vi: string };
+  synonym?: string;
+  antonym?: string;
 }
 
 export interface GrammarExample {
@@ -56,6 +83,68 @@ export interface GrammarPoint {
   form: string;
   tip?: string;
   examples: GrammarExample[];
+}
+
+export interface ConjugationRow {
+  condition: string;
+  rule: string;
+  sample: string;
+}
+
+export interface SupplementalGrammarPoint {
+  id: string;
+  title: string;
+  topicId: string;
+  linkedUnitIds: string[];
+  level: 'TOPIK 1-1' | 'TOPIK 1-2';
+  source: VocabSource;
+  meaning: string;
+  conjugationRows: ConjugationRow[];
+  vietnameseTrap: string;
+  examples: GrammarExample[];
+}
+
+export interface GrammarComparisonPair {
+  id: string;
+  title: string;
+  leftForm: string;
+  rightForm: string;
+  topicIds: string[];
+  summaryVi: string;
+  leftUsage: string;
+  rightUsage: string;
+  compareExamples: {
+    leftKo: string;
+    leftVi: string;
+    rightKo: string;
+    rightVi: string;
+  };
+  tipVi: string;
+}
+
+export interface GrammarDrillItem {
+  id: string;
+  topicId: string;
+  category: 'conjugation' | 'particle' | 'comparison';
+  prompt: string;
+  hintVi: string;
+  options: string[];
+  ans: number;
+  explanation: string;
+}
+
+export interface TopicPack {
+  id: string;
+  book: 1 | 2;
+  emoji: string;
+  koTitle: string;
+  viTitle: string;
+  subtitle: string;
+  pastel: string;
+  linkedUnitIds: string[];
+  mascot: MascotId;
+  vocab: TopicVocabItem[];
+  grammar: SupplementalGrammarPoint[];
 }
 
 export interface DialogueLine {
@@ -143,13 +232,13 @@ export interface SrsCardState {
   intervalDays: number;
   easeFactor: number;
   lapses: number;
-  dueAt: number; // epoch ms
+  dueAt: number;
   lastReviewedAt?: number;
 }
 
 export interface MistakeItem {
   id: string;
-  source: 'quiz' | 'topik' | 'speaking' | 'canvas';
+  source: 'quiz' | 'topik' | 'speaking' | 'canvas' | 'grammar' | 'minigame';
   unitId?: string;
   prompt: string;
   correctAnswer: string;
@@ -179,7 +268,32 @@ export interface BadgeDefinition {
   color: string;
 }
 
-export type ActiveView = 'roadmap' | 'lesson' | 'canvas' | 'flashcards' | 'phonetics' | 'topik';
+export interface CafeRpgState {
+  companion: MascotId;
+  berryCoins: number;
+  totalCoinsEarned: number;
+  ownedItems: string[];
+  equippedDecor: string[];
+  equippedOutfit: string;
+  unlockedRecipes: string[];
+  defeatedBosses: string[];
+  powerUps: {
+    hint5050: number;
+    heartPotion: number;
+  };
+  doubleCoinUntil: number;
+  minigameBestScores: Record<string, number>;
+}
+
+export type ActiveView =
+  | 'roadmap'
+  | 'lesson'
+  | 'topics'
+  | 'cafe'
+  | 'canvas'
+  | 'flashcards'
+  | 'phonetics'
+  | 'topik';
 export type LessonTab = 'output' | 'write' | 'practice' | 'study' | 'dialogue';
 
 export interface UserProgressState {
@@ -196,22 +310,24 @@ export interface UserProgressState {
   streak: number;
   bestStreak: number;
   streakFreezes: number;
-  lastStudyDate: string | null; // YYYY-MM-DD local
-  lastFreezeGrantWeek: string | null; // YYYY-Www
+  lastStudyDate: string | null;
+  lastFreezeGrantWeek: string | null;
   xp: number;
   dailyXp: number;
   dailyGoal: number;
-  dailyDate: string; // YYYY-MM-DD
+  dailyDate: string;
   dailyQuests: DailyQuest[];
   completedUnits: string[];
   spokenUnits: string[];
   roleplayCompletedUnits: string[];
   masteredWords: string[];
+  masteredGrammar: string[];
   writtenWords: string[];
   canvasBestScores: Record<string, number>;
   srsCards: Record<string, SrsCardState>;
   mistakeBank: MistakeItem[];
   unlockedBadges: string[];
   topikBestScores: Record<string, number>;
+  cafeRpg: CafeRpgState;
   updatedAt: number;
 }

@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ExternalLink, RotateCcw, Shuffle, Volume2 } from 'lucide-react';
-import { getAllVocab } from '../data/curriculum';
+import { TOPIC_PACKS, getAllCombinedVocab, getAllVocab } from '../data/curriculum';
 import { useProgress } from '../context/ProgressContext';
 import { previewIntervalLabel, type SrsRating } from '../engines/srsScheduler';
 import { naverDictUrl } from '../engines/pronunciationEngine';
@@ -8,28 +8,50 @@ import { speakKorean } from '../services/audioService';
 import { PronunciationBadge } from '../components/PronunciationBadge';
 import { Mascot } from '../components/Mascot';
 
-type DeckFilter = 'due' | 'all' | '1' | '2' | 'mistakes';
+type DeckFilter = 'due' | 'core' | 'all' | '1' | '2' | 'topic' | 'mistakes';
 
 export const FlashcardsSrsView: React.FC = () => {
-  const { state, reviewSrsCard, resolveMistake } = useProgress();
-  const [filter, setFilter] = useState<DeckFilter>('due');
+  const {
+    state,
+    selectedSrsTopicId,
+    setSelectedSrsTopicId,
+    reviewSrsCard,
+    resolveMistake,
+  } = useProgress();
+  const [filter, setFilter] = useState<DeckFilter>(() =>
+    selectedSrsTopicId && selectedSrsTopicId !== 'all' ? 'topic' : 'due',
+  );
   const [flipped, setFlipped] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [cardCursor, setCardCursor] = useState(0);
 
-  const allVocab = useMemo(() => getAllVocab(), []);
+  useEffect(() => {
+    if (selectedSrsTopicId && selectedSrsTopicId !== 'all') {
+      setFilter('topic');
+      setCardCursor(0);
+      setFlipped(false);
+    }
+  }, [selectedSrsTopicId]);
+
+  const coreVocab = useMemo(() => getAllVocab(), []);
+  const combinedVocab = useMemo(() => getAllCombinedVocab(), []);
 
   const deck = useMemo(() => {
     const now = Date.now();
-    let list = allVocab;
-    if (filter === '1') list = list.filter((w) => w.book === 1);
-    else if (filter === '2') list = list.filter((w) => w.book === 2);
-    else if (filter === 'due') {
-      list = list.filter((w) => {
+    let list = combinedVocab;
+    if (filter === 'core') list = coreVocab;
+    else if (filter === '1') list = combinedVocab.filter((w) => w.book === 1);
+    else if (filter === '2') list = combinedVocab.filter((w) => w.book === 2);
+    else if (filter === 'topic') {
+      const targetTopic = selectedSrsTopicId !== 'all' ? selectedSrsTopicId : TOPIC_PACKS[0].id;
+      list = combinedVocab.filter((w) => w.topicId === targetTopic);
+    } else if (filter === 'due') {
+      // Include all core vocab due + any topic vocab the learner has already started reviewing
+      list = combinedVocab.filter((w) => {
         const s = state.srsCards[w.id];
-        return !s || s.dueAt <= now;
+        if (!w.topicId) return !s || s.dueAt <= now;
+        return Boolean(s && s.dueAt <= now);
       });
-      // Prioritize cards that have been reviewed before and are now due over unseen cards
       list = [...list].sort((a, b) => {
         const sa = state.srsCards[a.id];
         const sb = state.srsCards[b.id];
@@ -48,7 +70,7 @@ export const FlashcardsSrsView: React.FC = () => {
       return copy;
     }
     return list;
-  }, [allVocab, filter, shuffleSeed, state.srsCards]);
+  }, [combinedVocab, coreVocab, filter, selectedSrsTopicId, shuffleSeed, state.srsCards]);
 
   const activeCard = deck[cardCursor % Math.max(1, deck.length)];
   const unresolvedMistakes = useMemo(
@@ -68,12 +90,13 @@ export const FlashcardsSrsView: React.FC = () => {
   };
 
   return (
-    <div className="animate-fade max-w-3xl mx-auto space-y-5 pb-20 lg:pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="animate-fade max-w-3xl mx-auto space-y-5 pb-24 xl:pb-8">
+      <div className="space-y-3">
         <div>
           <h1 className="text-2xl font-black text-[#564238]">🃏 Thẻ từ SRS &amp; Sổ lỗi sai</h1>
           <p className="text-xs sm:text-sm text-[#7D6654]">
-            Thuật toán ôn tập ngắt quãng SM-2/FSRS 4 mức — tự động nhắc đúng lúc bạn sắp quên.
+            Ôn tập ngắt quãng SM-2 trên toàn bộ <strong>{combinedVocab.length} từ vựng</strong> (175 cốt lõi +{' '}
+            {combinedVocab.length - coreVocab.length} từ Topic mở rộng kèm Hán-Việt &amp; câu ví dụ).
           </p>
         </div>
 
@@ -81,10 +104,12 @@ export const FlashcardsSrsView: React.FC = () => {
           {(
             [
               { id: 'due', label: '⏰ Đến hạn hôm nay' },
-              { id: 'mistakes', label: `📝 Sổ lỗi sai (${unresolvedMistakes.length})` },
+              { id: 'topic', label: '🗂️ Theo 15 Topic' },
+              { id: 'core', label: `📘 Cốt lõi (${coreVocab.length})` },
               { id: '1', label: 'Quyển 1' },
               { id: '2', label: 'Quyển 2' },
-              { id: 'all', label: 'Tất cả (175)' },
+              { id: 'all', label: `Tất cả (${combinedVocab.length})` },
+              { id: 'mistakes', label: `📝 Sổ lỗi sai (${unresolvedMistakes.length})` },
             ] as { id: DeckFilter; label: string }[]
           ).map((tab) => (
             <button
@@ -98,13 +123,37 @@ export const FlashcardsSrsView: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl border-2 text-xs font-black transition ${
                 filter === tab.id
                   ? 'bg-[#FFB8D0] text-[#564238] border-[#564238] shadow-[0_2px_0_#564238]'
-                  : 'bg-white border-[#F4E1E6] text-[#6E5644] hover:bg-[#FFF5F8]'
+                  : 'bg-[#FFFDFB] border-[#F4E1E6] text-[#6E5644] hover:bg-[#FFF5F8]'
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
+
+        {filter === 'topic' && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <label htmlFor="srs-topic-select" className="text-xs font-black text-[#564238]">
+              Chọn bộ Topic:
+            </label>
+            <select
+              id="srs-topic-select"
+              value={selectedSrsTopicId !== 'all' ? selectedSrsTopicId : TOPIC_PACKS[0].id}
+              onChange={(e) => {
+                setSelectedSrsTopicId(e.target.value);
+                setCardCursor(0);
+                setFlipped(false);
+              }}
+              className="px-3 py-2 rounded-xl border-2 border-[#564238] text-xs font-black bg-[#FFFDFB] text-[#564238] max-w-full"
+            >
+              {TOPIC_PACKS.map((tp) => (
+                <option key={tp.id} value={tp.id}>
+                  {tp.emoji} Q{tp.book} • {tp.viTitle} ({tp.vocab.length} từ)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {filter === 'mistakes' ? (
@@ -112,11 +161,11 @@ export const FlashcardsSrsView: React.FC = () => {
           {unresolvedMistakes.length === 0 ? (
             <div className="chii-card p-10 text-center space-y-3">
               <div className="flex justify-center">
-                <Mascot who="hachiware" className="w-16 h-16" />
+                <Mascot who="hachiware" mood="proud" outfitId={state.cafeRpg?.equippedOutfit} className="w-16 h-16" />
               </div>
               <h2 className="text-xl font-black text-[#564238]">Sổ lỗi sai đang trống tinh tươm!</h2>
               <p className="text-xs sm:text-sm text-[#7D6654]">
-                Mỗi khi bạn trả lời nhầm trong Quiz Duolingo hoặc TOPIK I, câu đó sẽ tự động lưu tại đây để ôn lại.
+                Mỗi khi bạn trả lời nhầm trong Quiz, Grammar Workshop, Minigame hoặc TOPIK I, câu đó sẽ tự động lưu tại đây để ôn lại.
               </p>
             </div>
           ) : (
@@ -124,7 +173,13 @@ export const FlashcardsSrsView: React.FC = () => {
               <div key={m.id} className="chii-card p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#FFE0EB] text-[#8E3B5A] text-[11px] font-black uppercase">
-                    {m.source === 'topik' ? 'TOPIK I' : 'Luyện tập'}
+                    {m.source === 'topik'
+                      ? 'TOPIK I'
+                      : m.source === 'grammar'
+                        ? 'Grammar Workshop'
+                        : m.source === 'minigame'
+                          ? 'Minigame'
+                          : 'Luyện tập'}
                   </span>
                   <button
                     type="button"
@@ -150,31 +205,31 @@ export const FlashcardsSrsView: React.FC = () => {
       ) : !activeCard ? (
         <div className="chii-card p-10 text-center space-y-4">
           <div className="flex justify-center">
-            <Mascot who="usagi" className="w-16 h-16 float-slow" />
+            <Mascot who="usagi" mood="cheer" outfitId={state.cafeRpg?.equippedOutfit} className="w-16 h-16 float-slow" />
           </div>
           <h2 className="text-xl font-black text-[#564238]">
             🎉 Yaha~! Bạn đã ôn xong tất cả thẻ đến hạn hôm nay!
           </h2>
           <p className="text-sm text-[#7D6654]">
-            Đã thuộc {state.masteredWords.length}/{allVocab.length} từ vựng. Quay lại vào ngày mai để giữ trí nhớ siêu bền nhé!
+            Đã thuộc {state.masteredWords.length}/{combinedVocab.length} từ vựng. Thử khám phá thêm các bộ Topic mới hoặc luyện Minigame nhé!
           </p>
           <button
             type="button"
-            onClick={() => setFilter('all')}
+            onClick={() => setFilter('topic')}
             className="btn-3d px-5 py-2.5 rounded-2xl bg-[#A8E6CF] border-2 border-[#564238] text-[#564238] text-sm font-black shadow-[0_3px_0_#564238]"
           >
-            Xem lại toàn bộ 175 thẻ
+            🗂️ Ôn thẻ theo 15 Topic mở rộng
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs font-extrabold text-[#8C7360]">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-extrabold text-[#8C7360]">
             <span>
               Thẻ {(cardCursor % deck.length) + 1}/{deck.length} • Đã thuộc {state.masteredWords.length}/
-              {allVocab.length}
+              {combinedVocab.length}
             </span>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF2CC] text-[#6B4E16]">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF2CC] text-[#6B4E16] max-w-[200px] truncate">
                 {activeCard.unitCode} • {activeCard.cat}
               </span>
               <button
@@ -184,7 +239,7 @@ export const FlashcardsSrsView: React.FC = () => {
                   setCardCursor(0);
                   setFlipped(false);
                 }}
-                className="px-2.5 py-1 rounded-xl bg-white border border-[#F4E1E6] hover:bg-[#FFF5F8] text-[#564238] inline-flex items-center gap-1"
+                className="px-2.5 py-1 rounded-xl bg-[#FFFDFB] border border-[#F4E1E6] hover:bg-[#FFF5F8] text-[#564238] inline-flex items-center gap-1"
               >
                 <Shuffle className="w-3.5 h-3.5" /> Trộn
               </button>
@@ -194,7 +249,7 @@ export const FlashcardsSrsView: React.FC = () => {
           {/* 3D Flip Card */}
           <div
             onClick={() => setFlipped((f) => !f)}
-            className="flip-scene h-72 sm:h-80 cursor-pointer select-none"
+            className="flip-scene h-80 sm:h-[340px] cursor-pointer select-none"
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
@@ -206,10 +261,17 @@ export const FlashcardsSrsView: React.FC = () => {
           >
             <div className={`flip-card relative w-full h-full ${flipped ? 'is-flipped' : ''}`}>
               {/* Front */}
-              <div className="flip-face absolute inset-0 bg-white rounded-3xl border-2 border-[#564238] shadow-[0_5px_0_#564238] p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] font-black text-[#A68B76] uppercase mb-2">
-                  Chạm để lật xem nghĩa
-                </span>
+              <div className="flip-face absolute inset-0 chii-card border-2 border-[#564238] shadow-[0_5px_0_#564238] p-6 flex flex-col items-center justify-center text-center">
+                <div className="flex items-center gap-1.5 mb-2">
+                  <span className="text-[11px] font-black text-[#A68B76] uppercase">
+                    Chạm để lật xem nghĩa
+                  </span>
+                  {activeCard.source && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#DCF0FF] text-[#355C7D] text-[10px] font-black">
+                      {activeCard.source}
+                    </span>
+                  )}
+                </div>
                 <div className="font-kr font-black text-4xl sm:text-5xl text-[#564238]">
                   {activeCard.ko}
                 </div>
@@ -246,15 +308,39 @@ export const FlashcardsSrsView: React.FC = () => {
               </div>
 
               {/* Back */}
-              <div className="flip-face flip-back absolute inset-0 bg-gradient-to-br from-[#FFE0EB] to-[#FFF2CC] rounded-3xl border-2 border-[#564238] shadow-[0_5px_0_#564238] p-6 flex flex-col items-center justify-center text-center">
+              <div className="flip-face flip-back absolute inset-0 bg-gradient-to-br from-[#FFE0EB] to-[#FFF2CC] rounded-3xl border-2 border-[#564238] shadow-[0_5px_0_#564238] p-5 sm:p-6 flex flex-col items-center justify-center text-center overflow-y-auto">
                 <div className="text-2xl sm:text-3xl font-black text-[#564238]">
                   {activeCard.vi}
                 </div>
-                <div className="font-kr text-xl text-[#8E3B5A] mt-3 font-black">
-                  {activeCard.ko}
+                <div className="flex items-center justify-center gap-2 flex-wrap mt-2">
+                  <span className="font-kr text-lg text-[#8E3B5A] font-black">{activeCard.ko}</span>
+                  {activeCard.hanjaVi && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/90 text-[#6B4E16] text-xs font-black">
+                      📜 Hán-Việt: {activeCard.hanjaVi}
+                    </span>
+                  )}
                 </div>
-                <div className="text-xs font-bold text-[#6E5644] mt-1">{activeCard.pron}</div>
-                <p className="text-[11px] font-bold text-[#7D6654] mt-5">
+                {activeCard.pron && (
+                  <div className="text-xs font-bold text-[#6E5644] mt-1">{activeCard.pron}</div>
+                )}
+                {activeCard.collocation && (
+                  <div className="mt-2.5 px-3 py-1 rounded-xl bg-white/80 text-xs font-bold text-[#564238]">
+                    🔗 Cụm hay dùng: <span className="font-kr font-black">{activeCard.collocation}</span>
+                  </div>
+                )}
+                {activeCard.example && (
+                  <div
+                    className="mt-2.5 p-2.5 rounded-xl bg-white/85 border border-[#564238]/15 text-xs max-w-md w-full space-y-0.5"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      speakKorean(activeCard.example!.ko, { rate: state.ttsRate });
+                    }}
+                  >
+                    <div className="font-kr font-black text-[#564238]">🔊 {activeCard.example.ko}</div>
+                    <div className="text-[#6E5644]">{activeCard.example.vi}</div>
+                  </div>
+                )}
+                <p className="text-[11px] font-bold text-[#7D6654] mt-3">
                   Đánh giá mức độ nhớ bên dưới để SRS xếp lịch ôn chuẩn nhất!
                 </p>
               </div>

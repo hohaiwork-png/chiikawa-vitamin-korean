@@ -35,7 +35,7 @@ export default defineConfig({
             options: {
               cacheName: 'korean-audio-cache',
               expiration: {
-                maxEntries: 600,
+                maxEntries: 1200,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
             },
@@ -66,6 +66,12 @@ export default defineConfig({
             './src/data/book2.ts',
             './src/data/roleplay30.ts',
             './src/data/topik40.ts',
+          ],
+          'topics-data': [
+            './src/data/topics/topicsBook1.ts',
+            './src/data/topics/topicsBook2.ts',
+            './src/data/topics/grammarComparisons.ts',
+            './src/data/topics/grammarDrills.ts',
           ],
         },
       },

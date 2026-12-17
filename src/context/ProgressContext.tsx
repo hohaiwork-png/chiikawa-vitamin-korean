@@ -4,6 +4,7 @@ import type {
   ActiveView,
   DailyQuest,
   LessonTab,
+  MascotId,
   MistakeItem,
   UserProgressState,
 } from '../types/curriculum';
@@ -14,6 +15,17 @@ import {
   scheduleSrsCard,
   type SrsRating,
 } from '../engines/srsScheduler';
+import {
+  awardBerryCoins,
+  computeCafeLevel,
+  computeOwnerStats,
+  purchaseShopItem,
+  recordBossVictory,
+  toggleEquipItem,
+  type CafeLevelInfo,
+  type OwnerStats,
+} from '../engines/cafeRpgEngine';
+import { getRecipe, VIP_BOSSES } from '../data/cafeCatalog';
 import { playSfx, stopKoreanAudio } from '../services/audioService';
 import {
   checkBackendCapabilities,
@@ -22,7 +34,7 @@ import {
   saveLocalProgress,
 } from '../services/storage/syncProvider';
 import { createDefaultState, migrateImportedProgress } from '../services/storage/v1Migration';
-import { getAllVocab } from '../data/curriculum';
+import { getAllCombinedVocab, getAllVocab } from '../data/curriculum';
 import {
   deserializeCloudProgress,
   listenAuthState,
@@ -38,10 +50,21 @@ interface ToastState {
 }
 
 export type CloudSyncStatus = 'guest' | 'syncing' | 'synced' | 'error';
+export type AppTheme = 'light' | 'dark';
+
+const THEME_STORAGE_KEY = 'chii_vk_theme';
 
 interface ProgressContextValue {
   state: UserProgressState;
   toast: ToastState;
+  theme: AppTheme;
+  focusMode: boolean;
+  quickSearchOpen: boolean;
+  selectedTopicId: string | null;
+  selectedSrsTopicId: string;
+  activeBossId: string | null;
+  cafeLevel: CafeLevelInfo;
+  ownerStats: OwnerStats;
   authUser: User | null;
   authLoading: boolean;
   cloudSyncStatus: CloudSyncStatus;
@@ -50,8 +73,18 @@ interface ProgressContextValue {
   apiOnline: boolean;
   aiRoleplayEnabled: boolean;
   dueSrsCount: number;
+  totalVocabCount: number;
   unresolvedMistakesCount: number;
   showToast: (msg: string) => void;
+  toggleTheme: () => void;
+  toggleFocusMode: () => void;
+  setQuickSearchOpen: (open: boolean) => void;
+  setSelectedTopicId: (topicId: string | null) => void;
+  setSelectedSrsTopicId: (topicId: string) => void;
+  setActiveBossId: (bossId: string | null) => void;
+  openTopic: (topicId: string) => void;
+  openTopicInSrs: (topicId: string) => void;
+  openVipBoss: (bossId: string) => void;
   signInWithGoogle: () => Promise<void>;
   signOutGoogle: () => Promise<void>;
   syncNowToCloud: () => Promise<void>;
@@ -66,12 +99,20 @@ interface ProgressContextValue {
   markSpokenUnit: (unitId: string, xpReward?: number) => void;
   markRoleplayComplete: (unitId: string) => void;
   markUnitComplete: (unitId: string) => void;
+  markGrammarMastered: (grammarId: string) => void;
   recordCanvasWord: (wordKey: string, score?: number) => void;
   reviewSrsCard: (cardId: string, rating: SrsRating) => void;
   addMistake: (item: Omit<MistakeItem, 'id' | 'addedAt' | 'resolved'>) => void;
   resolveMistake: (mistakeId: string) => void;
   recordTopikResult: (mode: string, percent: number) => void;
   claimQuest: (questId: string) => void;
+  earnBerryCoins: (baseAmount: number, reason?: string) => number;
+  buyCafeItem: (itemId: string) => boolean;
+  toggleEquipCafeItem: (itemId: string) => void;
+  useCafePowerUp: (kind: 'hint5050' | 'heartPotion') => boolean;
+  setCafeCompanion: (companion: MascotId) => void;
+  completeBossBattle: (bossId: string) => { earnedCoins: number; unlockedRecipeId?: string; firstClear: boolean };
+  recordMinigameScore: (gameId: string, score: number, rewardCoins: number, rewardXp: number) => void;
   exportBackup: () => void;
   importBackup: (rawJson: string) => boolean;
   resetProgress: () => void;
@@ -83,6 +124,19 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<UserProgressState>(() => loadLocalProgress());
   const [toast, setToast] = useState<ToastState>({ message: '', visible: false });
+  const [theme, setTheme] = useState<AppTheme>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [focusMode, setFocusMode] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedSrsTopicId, setSelectedSrsTopicId] = useState<string>('all');
+  const [activeBossId, setActiveBossId] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('guest');
@@ -105,6 +159,40 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setToast((prev) => ({ ...prev, visible: false }));
     }, 3200);
   }, []);
+
+  // Apply Warm Cocoa Dark / Milk Cream Light theme attribute
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: AppTheme = prev === 'light' ? 'dark' : 'light';
+      showToast(
+        next === 'dark'
+          ? '🌙 Đã bật giao diện Ca-cao Ấm dịu mắt cho buổi tối'
+          : '☀️ Đã bật giao diện Kem Sữa Pastel sáng trong',
+      );
+      return next;
+    });
+  }, [showToast]);
+
+  const toggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      showToast(
+        next
+          ? '🎯 Đã bật Chế độ Tập trung — ẩn thanh điều hướng phụ'
+          : '✨ Đã tắt Chế độ Tập trung',
+      );
+      return next;
+    });
+  }, [showToast]);
 
   // Persist locally for instant offline PWA responsiveness
   useEffect(() => {
@@ -281,6 +369,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         questMetric?: DailyQuest['metric'];
         questDelta?: number;
         studied?: boolean;
+        skipAutoCoins?: boolean;
       },
       soundOnFallback = true,
     ) => {
@@ -288,8 +377,17 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       let freezeNotified = false;
 
       setState((prev) => {
-        const { next: rawNext, questMetric, questDelta = 1, studied } = updater(prev);
+        const { next: rawNext, questMetric, questDelta = 1, studied, skipAutoCoins } = updater(prev);
         let working = rawNext;
+
+        if (!skipAutoCoins) {
+          const xpDelta = Math.max(0, working.xp - prev.xp);
+          if (xpDelta > 0) {
+            const baseCoins = Math.max(1, Math.round(xpDelta * 0.5));
+            const { nextRpg } = awardBerryCoins(working.cafeRpg, baseCoins);
+            working = { ...working, cafeRpg: nextRpg };
+          }
+        }
 
         if (studied) {
           const rec = recordStudyActivity(working);
@@ -658,6 +756,209 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast('🔄 Đã đặt lại tiến độ học tập về ban đầu.');
   }, [showToast]);
 
+  const openTopic = useCallback(
+    (topicId: string) => {
+      setSelectedTopicId(topicId);
+      setView('topics');
+    },
+    [setView],
+  );
+
+  const openTopicInSrs = useCallback(
+    (topicId: string) => {
+      setSelectedSrsTopicId(topicId);
+      setView('flashcards');
+    },
+    [setView],
+  );
+
+  const openVipBoss = useCallback(
+    (bossId: string) => {
+      setActiveBossId(bossId);
+      setView('cafe');
+    },
+    [setView],
+  );
+
+  const markGrammarMastered = useCallback(
+    (grammarId: string) => {
+      playSfx('correct', state.soundOn);
+      commitWithGamification(
+        (prev) => {
+          const already = (prev.masteredGrammar || []).includes(grammarId);
+          return {
+            next: {
+              ...prev,
+              masteredGrammar: already
+                ? prev.masteredGrammar
+                : [...(prev.masteredGrammar || []), grammarId].slice(0, 150),
+              xp: prev.xp + (already ? 2 : 10),
+              dailyXp: prev.dailyXp + (already ? 2 : 10),
+            },
+            studied: true,
+          };
+        },
+        state.soundOn,
+      );
+    },
+    [commitWithGamification, state.soundOn],
+  );
+
+  const earnBerryCoins = useCallback(
+    (baseAmount: number, reason?: string): number => {
+      let earned = 0;
+      setState((prev) => {
+        const res = awardBerryCoins(prev.cafeRpg, baseAmount);
+        earned = res.earned;
+        return {
+          ...prev,
+          cafeRpg: res.nextRpg,
+          updatedAt: Date.now(),
+        };
+      });
+      if (reason && earned > 0) {
+        showToast(`+${earned} 🍓 Xu Dâu • ${reason}`);
+      }
+      return earned;
+    },
+    [showToast],
+  );
+
+  const buyCafeItem = useCallback(
+    (itemId: string): boolean => {
+      const result = purchaseShopItem(stateRef.current, itemId);
+      if (!result.ok) {
+        playSfx('wrong', stateRef.current.soundOn);
+        showToast(`🍓 ${result.reason || 'Chưa mua được vật phẩm này.'}`);
+        return false;
+      }
+      setState(result.nextState);
+      playSfx('fanfare', stateRef.current.soundOn);
+      showToast('🛍️ Mua thành công! Đã trang bị ngay cho Quán Cà Phê Seoul~');
+      return true;
+    },
+    [showToast],
+  );
+
+  const toggleEquipCafeItem = useCallback((itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      cafeRpg: toggleEquipItem(prev.cafeRpg, itemId),
+      updatedAt: Date.now(),
+    }));
+    playSfx('correct', stateRef.current.soundOn);
+  }, []);
+
+  const useCafePowerUp = useCallback(
+    (kind: 'hint5050' | 'heartPotion'): boolean => {
+      const currentCount = stateRef.current.cafeRpg.powerUps?.[kind] ?? 0;
+      if (currentCount <= 0) {
+        showToast('🎒 Bạn đã hết vật phẩm này — ghé Cửa hàng 🍓 để mua thêm nhé!');
+        return false;
+      }
+      setState((prev) => ({
+        ...prev,
+        hearts: kind === 'heartPotion' ? 5 : prev.hearts,
+        cafeRpg: {
+          ...prev.cafeRpg,
+          powerUps: {
+            ...prev.cafeRpg.powerUps,
+            [kind]: Math.max(0, (prev.cafeRpg.powerUps?.[kind] ?? 0) - 1),
+          },
+        },
+        updatedAt: Date.now(),
+      }));
+      playSfx('correct', stateRef.current.soundOn);
+      if (kind === 'heartPotion') showToast('💖 Đã dùng Bình Hồi Tim Dâu Tây — đầy 5/5 Tim!');
+      return true;
+    },
+    [showToast],
+  );
+
+  const setCafeCompanion = useCallback(
+    (companion: MascotId) => {
+      setState((prev) => ({
+        ...prev,
+        cafeRpg: { ...prev.cafeRpg, companion },
+        updatedAt: Date.now(),
+      }));
+      const names: Record<MascotId, string> = {
+        chiikawa: 'Chiikawa',
+        hachiware: 'Hachiware',
+        usagi: 'Usagi',
+      };
+      showToast(`✨ Đã đổi chủ quán đồng hành thành ${names[companion]}!`);
+    },
+    [showToast],
+  );
+
+  const completeBossBattle = useCallback(
+    (bossId: string) => {
+      const boss = VIP_BOSSES.find((b) => b.id === bossId);
+      const res = recordBossVictory(stateRef.current.cafeRpg, bossId);
+      const rewardXp = boss ? (res.firstClear ? boss.rewardXp : Math.round(boss.rewardXp * 0.4)) : 30;
+      playSfx('fanfare', stateRef.current.soundOn);
+      commitWithGamification(
+        (prev) => ({
+          next: {
+            ...prev,
+            xp: prev.xp + rewardXp,
+            dailyXp: prev.dailyXp + rewardXp,
+            cafeRpg: res.nextRpg,
+          },
+          studied: true,
+          skipAutoCoins: true,
+        }),
+        stateRef.current.soundOn,
+      );
+      const recipe = res.unlockedRecipeId ? getRecipe(res.unlockedRecipeId) : undefined;
+      if (recipe) {
+        showToast(`🏆 Chiến thắng VIP Boss! Mở khóa công thức ${recipe.emoji} ${recipe.viName} & +${res.earnedCoins} 🍓`);
+      } else {
+        showToast(`🏆 Thắng Thực khách VIP! +${rewardXp} XP & +${res.earnedCoins} 🍓 Xu Dâu!`);
+      }
+      return {
+        earnedCoins: res.earnedCoins,
+        unlockedRecipeId: res.unlockedRecipeId,
+        firstClear: res.firstClear,
+      };
+    },
+    [commitWithGamification, showToast],
+  );
+
+  const recordMinigameScore = useCallback(
+    (gameId: string, score: number, rewardCoins: number, rewardXp: number) => {
+      playSfx('fanfare', stateRef.current.soundOn);
+      let earnedCoins = 0;
+      commitWithGamification(
+        (prev) => {
+          const coinRes = awardBerryCoins(prev.cafeRpg, Math.max(1, rewardCoins));
+          earnedCoins = coinRes.earned;
+          const prevBest = prev.cafeRpg.minigameBestScores?.[gameId] ?? 0;
+          return {
+            next: {
+              ...prev,
+              xp: prev.xp + Math.max(0, rewardXp),
+              dailyXp: prev.dailyXp + Math.max(0, rewardXp),
+              cafeRpg: {
+                ...coinRes.nextRpg,
+                minigameBestScores: {
+                  ...coinRes.nextRpg.minigameBestScores,
+                  [gameId]: Math.max(prevBest, Math.round(score)),
+                },
+              },
+            },
+            studied: true,
+            skipAutoCoins: true,
+          };
+        },
+        stateRef.current.soundOn,
+      );
+      showToast(`🎮 Hoàn thành Minigame! +${rewardXp} XP & +${earnedCoins} 🍓 Xu Dâu`);
+    },
+    [commitWithGamification, showToast],
+  );
+
   const updateDisplayName = useCallback((displayName: string) => {
     setState((prev) => ({
       ...prev,
@@ -676,6 +977,11 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }).length;
   }, [state.srsCards]);
 
+  const totalVocabCount = useMemo(() => getAllCombinedVocab().length, []);
+
+  const cafeLevel = useMemo(() => computeCafeLevel(state.xp), [state.xp]);
+  const ownerStats = useMemo(() => computeOwnerStats(state), [state]);
+
   const unresolvedMistakesCount = useMemo(
     () => state.mistakeBank.filter((m) => !m.resolved).length,
     [state.mistakeBank],
@@ -685,6 +991,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => ({
       state,
       toast,
+      theme,
+      focusMode,
+      quickSearchOpen,
+      selectedTopicId,
+      selectedSrsTopicId,
+      activeBossId,
+      cafeLevel,
+      ownerStats,
       authUser,
       authLoading,
       cloudSyncStatus,
@@ -693,8 +1007,18 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       apiOnline,
       aiRoleplayEnabled,
       dueSrsCount,
+      totalVocabCount,
       unresolvedMistakesCount,
       showToast,
+      toggleTheme,
+      toggleFocusMode,
+      setQuickSearchOpen,
+      setSelectedTopicId,
+      setSelectedSrsTopicId,
+      setActiveBossId,
+      openTopic,
+      openTopicInSrs,
+      openVipBoss,
       signInWithGoogle,
       signOutGoogle,
       syncNowToCloud,
@@ -709,12 +1033,20 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       markSpokenUnit,
       markRoleplayComplete,
       markUnitComplete,
+      markGrammarMastered,
       recordCanvasWord,
       reviewSrsCard,
       addMistake,
       resolveMistake,
       recordTopikResult,
       claimQuest,
+      earnBerryCoins,
+      buyCafeItem,
+      toggleEquipCafeItem,
+      useCafePowerUp,
+      setCafeCompanion,
+      completeBossBattle,
+      recordMinigameScore,
       exportBackup,
       importBackup,
       resetProgress,
@@ -723,6 +1055,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [
       state,
       toast,
+      theme,
+      focusMode,
+      quickSearchOpen,
+      selectedTopicId,
+      selectedSrsTopicId,
+      activeBossId,
+      cafeLevel,
+      ownerStats,
       authUser,
       authLoading,
       cloudSyncStatus,
@@ -731,8 +1071,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       apiOnline,
       aiRoleplayEnabled,
       dueSrsCount,
+      totalVocabCount,
       unresolvedMistakesCount,
       showToast,
+      toggleTheme,
+      toggleFocusMode,
+      openTopic,
+      openTopicInSrs,
+      openVipBoss,
       signInWithGoogle,
       signOutGoogle,
       syncNowToCloud,
@@ -747,12 +1093,20 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       markSpokenUnit,
       markRoleplayComplete,
       markUnitComplete,
+      markGrammarMastered,
       recordCanvasWord,
       reviewSrsCard,
       addMistake,
       resolveMistake,
       recordTopikResult,
       claimQuest,
+      earnBerryCoins,
+      buyCafeItem,
+      toggleEquipCafeItem,
+      useCafePowerUp,
+      setCafeCompanion,
+      completeBossBattle,
+      recordMinigameScore,
       exportBackup,
       importBackup,
       resetProgress,

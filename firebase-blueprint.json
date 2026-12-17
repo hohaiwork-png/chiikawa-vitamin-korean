@@ -2,174 +2,55 @@
   "entities": {
     "UserProgress": {
       "title": "UserProgress",
-      "description": "Per-user private learning progress for Chiikawa Vitamin Korean 1+2 synced across devices.",
+      "description": "Per-user private learning progress and Cozy Seoul Cafe RPG state for Chiikawa Vitamin Korean 1+2 synced across devices.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "description": "Immutable Firebase Auth UID matching document ID.",
-          "maxLength": 128
-        },
-        "schemaVersion": {
-          "type": "integer",
-          "description": "Progress schema version (2)."
-        },
-        "displayName": {
-          "type": "string",
-          "description": "Learner display name.",
-          "maxLength": 80
-        },
-        "activeBook": {
-          "type": "integer",
-          "description": "Active textbook (1 or 2)."
-        },
-        "activeUnitId": {
-          "type": "string",
-          "description": "Current lesson unit ID (e.g. 1-2-1).",
-          "maxLength": 16
-        },
-        "ttsRate": {
-          "type": "number",
-          "description": "Preferred Korean TTS playback rate (0.5 to 1.5)."
-        },
-        "soundOn": {
-          "type": "boolean",
-          "description": "Whether Web Audio SFX are enabled."
-        },
-        "hearts": {
-          "type": "integer",
-          "description": "Current hearts count (0 to 5)."
-        },
-        "streak": {
-          "type": "integer",
-          "description": "Current consecutive study days streak."
-        },
-        "bestStreak": {
-          "type": "integer",
-          "description": "Best consecutive study days streak achieved."
-        },
-        "streakFreezes": {
-          "type": "integer",
-          "description": "Available weekly Streak Freeze shields (0 to 2)."
-        },
-        "lastStudyDate": {
-          "type": "string",
-          "description": "Last study calendar date (YYYY-MM-DD) or empty string.",
-          "maxLength": 16
-        },
-        "lastFreezeGrantWeek": {
-          "type": "string",
-          "description": "ISO week when freeze was last granted (YYYY-Www) or empty string.",
-          "maxLength": 16
-        },
-        "xp": {
-          "type": "integer",
-          "description": "Total accumulated XP."
-        },
-        "dailyXp": {
-          "type": "integer",
-          "description": "XP earned today."
-        },
-        "dailyGoal": {
-          "type": "integer",
-          "description": "Daily XP goal (20 to 500)."
-        },
-        "dailyDate": {
-          "type": "string",
-          "description": "Current daily quest date (YYYY-MM-DD).",
-          "maxLength": 16
-        },
-        "dailyQuests": {
-          "type": "array",
-          "description": "Up to 5 daily quest entries."
-        },
-        "completedUnits": {
-          "type": "array",
-          "description": "Completed unit IDs (max 30)."
-        },
-        "spokenUnits": {
-          "type": "array",
-          "description": "Spoken output unit IDs (max 30)."
-        },
-        "roleplayCompletedUnits": {
-          "type": "array",
-          "description": "Completed 3-turn roleplay unit IDs (max 30)."
-        },
-        "masteredWords": {
-          "type": "array",
-          "description": "Mastered vocabulary IDs (max 250)."
-        },
-        "writtenWords": {
-          "type": "array",
-          "description": "Handwriting practiced word keys (max 300)."
-        },
-        "canvasBestScores": {
-          "type": "object",
-          "description": "Best handwriting score per word key (max 300 keys)."
-        },
-        "srsCards": {
-          "type": "object",
-          "description": "SM-2/FSRS scheduling metadata per vocab card ID (max 250 keys)."
-        },
-        "mistakeBank": {
-          "type": "array",
-          "description": "Mistake items for targeted review (max 100)."
-        },
-        "unlockedBadges": {
-          "type": "array",
-          "description": "Unlocked Chiikawa badge IDs (max 30)."
-        },
-        "topikBestScores": {
-          "type": "object",
-          "description": "Best percentage score per TOPIK exam mode (max 10 keys)."
-        },
-        "createdAt": {
-          "type": "integer",
-          "description": "Immutable epoch ms when cloud document was created."
-        },
-        "updatedAt": {
-          "type": "integer",
-          "description": "Epoch ms of last progress update."
-        }
+        "uid": { "type": "string", "description": "Immutable Firebase Auth UID matching document ID.", "maxLength": 128 },
+        "schemaVersion": { "type": "integer", "description": "Progress schema version (2)." },
+        "displayName": { "type": "string", "description": "Learner display name.", "maxLength": 80 },
+        "activeBook": { "type": "integer", "description": "Active textbook (1 or 2)." },
+        "activeUnitId": { "type": "string", "description": "Current lesson unit ID (e.g. 1-2-1).", "maxLength": 16 },
+        "ttsRate": { "type": "number", "description": "Preferred Korean TTS playback rate (0.5 to 1.5)." },
+        "soundOn": { "type": "boolean", "description": "Whether Web Audio SFX are enabled." },
+        "hearts": { "type": "integer", "description": "Current hearts count (0 to 5)." },
+        "streak": { "type": "integer", "description": "Current consecutive study days streak." },
+        "bestStreak": { "type": "integer", "description": "Best consecutive study days streak achieved." },
+        "streakFreezes": { "type": "integer", "description": "Available weekly Streak Freeze shields (0 to 2)." },
+        "lastStudyDate": { "type": "string", "description": "Last study calendar date (YYYY-MM-DD) or empty string.", "maxLength": 16 },
+        "lastFreezeGrantWeek": { "type": "string", "description": "ISO week when freeze was last granted (YYYY-Www) or empty string.", "maxLength": 16 },
+        "xp": { "type": "integer", "description": "Total accumulated XP." },
+        "dailyXp": { "type": "integer", "description": "XP earned today." },
+        "dailyGoal": { "type": "integer", "description": "Daily XP goal (20 to 500)." },
+        "dailyDate": { "type": "string", "description": "Current daily quest date (YYYY-MM-DD).", "maxLength": 16 },
+        "dailyQuests": { "type": "array", "description": "Up to 5 daily quest entries." },
+        "completedUnits": { "type": "array", "description": "Completed unit IDs (max 30)." },
+        "spokenUnits": { "type": "array", "description": "Spoken output unit IDs (max 30)." },
+        "roleplayCompletedUnits": { "type": "array", "description": "Completed 3-turn roleplay unit IDs (max 30)." },
+        "masteredWords": { "type": "array", "description": "Mastered core & topic vocabulary IDs (max 1000)." },
+        "masteredGrammar": { "type": "array", "description": "Optional mastered supplemental grammar IDs (max 150)." },
+        "writtenWords": { "type": "array", "description": "Handwriting practiced word keys (max 500)." },
+        "canvasBestScores": { "type": "object", "description": "Best handwriting score per word key (max 500 keys)." },
+        "srsCards": { "type": "object", "description": "SM-2/FSRS scheduling metadata per vocab card ID (max 1000 keys)." },
+        "mistakeBank": { "type": "array", "description": "Mistake items for targeted review (max 100)." },
+        "unlockedBadges": { "type": "array", "description": "Unlocked Chiikawa badge IDs (max 30)." },
+        "topikBestScores": { "type": "object", "description": "Best percentage score per TOPIK exam mode (max 10 keys)." },
+        "cafeRpg": { "type": "object", "description": "Optional Cozy Seoul Cafe RPG state (companion, berryCoins, ownedItems, decor, outfit, recipes, bosses, powerUps, best scores)." },
+        "createdAt": { "type": "integer", "description": "Immutable epoch ms when cloud document was created." },
+        "updatedAt": { "type": "integer", "description": "Epoch ms of last progress update." }
       },
       "required": [
-        "uid",
-        "schemaVersion",
-        "displayName",
-        "activeBook",
-        "activeUnitId",
-        "ttsRate",
-        "soundOn",
-        "hearts",
-        "streak",
-        "bestStreak",
-        "streakFreezes",
-        "lastStudyDate",
-        "lastFreezeGrantWeek",
-        "xp",
-        "dailyXp",
-        "dailyGoal",
-        "dailyDate",
-        "dailyQuests",
-        "completedUnits",
-        "spokenUnits",
-        "roleplayCompletedUnits",
-        "masteredWords",
-        "writtenWords",
-        "canvasBestScores",
-        "srsCards",
-        "mistakeBank",
-        "unlockedBadges",
-        "topikBestScores",
-        "createdAt",
-        "updatedAt"
+        "uid", "schemaVersion", "displayName", "activeBook", "activeUnitId", "ttsRate", "soundOn",
+        "hearts", "streak", "bestStreak", "streakFreezes", "lastStudyDate", "lastFreezeGrantWeek",
+        "xp", "dailyXp", "dailyGoal", "dailyDate", "dailyQuests", "completedUnits", "spokenUnits",
+        "roleplayCompletedUnits", "masteredWords", "writtenWords", "canvasBestScores", "srsCards",
+        "mistakeBank", "unlockedBadges", "topikBestScores", "createdAt", "updatedAt"
       ]
     }
   },
   "firestore": {
     "/userProgress/{userId}": {
       "schema": "UserProgress",
-      "description": "Private per-user learning progress document owned strictly by the authenticated Firebase user."
+      "description": "Private per-user learning progress & Seoul Cafe RPG document owned strictly by the authenticated Firebase user."
     }
   }
 }

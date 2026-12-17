@@ -15,7 +15,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { LessonTab, Unit } from '../types/curriculum';
-import { getChapter, getUnit, UNITS } from '../data/curriculum';
+import { getChapter, getTopicsForUnit, getUnit, UNITS } from '../data/curriculum';
 import { getRoleplayForUnit } from '../data/roleplay30';
 import { useProgress } from '../context/ProgressContext';
 import { matchKoreanSpeech, type SpeechMatchResult } from '../engines/speechMatcher';
@@ -67,6 +67,8 @@ export const LessonStudioView: React.FC = () => {
     aiRoleplayEnabled,
     setView,
     setLessonTab,
+    openTopic,
+    openTopicInSrs,
     showToast,
     markSpokenUnit,
     markRoleplayComplete,
@@ -78,6 +80,8 @@ export const LessonStudioView: React.FC = () => {
   const unit = getUnit(state.activeUnitId);
   const chapter = getChapter(unit.chapterId);
   const roleplay = getRoleplayForUnit(unit.id);
+  const linkedTopics = useMemo(() => getTopicsForUnit(unit.id), [unit.id]);
+  const [showSuppTopics, setShowSuppTopics] = useState(true);
 
   const unitIndex = UNITS.findIndex((u) => u.id === unit.id);
   const nextUnit = unitIndex >= 0 && unitIndex + 1 < UNITS.length ? UNITS[unitIndex + 1] : null;
@@ -1126,6 +1130,91 @@ export const LessonStudioView: React.FC = () => {
               ))}
             </div>
           </div>
+          {linkedTopics.length > 0 && (
+            <div className="chii-card p-5 space-y-3 border-[#FFB8D0]">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSuppTopics((v) => !v)}
+                  className="text-left flex items-center gap-2 font-black text-base sm:text-lg text-[#564238]"
+                >
+                  <Sparkles className="w-4 h-4 text-[#D95B87]" />
+                  <span>
+                    Topic mở rộng bổ trợ cho bài này ({linkedTopics.length} chủ đề)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSuppTopics((v) => !v)}
+                  className="px-2.5 py-1 rounded-xl bg-[#FFF2CC] text-xs font-black text-[#6B4E16]"
+                >
+                  {showSuppTopics ? 'Thu gọn' : 'Mở rộng'}
+                </button>
+              </div>
+
+              {showSuppTopics && (
+                <div className="space-y-3 animate-fade">
+                  {linkedTopics.map((tp) => (
+                    <div
+                      key={tp.id}
+                      className="rounded-2xl border-2 border-[#564238]/20 p-4 space-y-3"
+                      style={{ backgroundColor: tp.pastel }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm sm:text-base font-black text-[#564238]">
+                            {tp.emoji} {tp.viTitle}{' '}
+                            <span className="font-kr text-xs text-[#8E3B5A]">({tp.koTitle})</span>
+                          </div>
+                          <div className="text-xs font-bold text-[#6E5644]">
+                            +{tp.vocab.length} từ vựng đa nguồn (kèm Hán-Việt) • +{tp.grammar.length} ngữ pháp mở rộng
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openTopic(tp.id)}
+                            className="btn-3d px-3 py-1.5 rounded-xl bg-white border-2 border-[#564238] shadow-[0_2px_0_#564238] text-xs font-black text-[#564238]"
+                          >
+                            🎧 Học &amp; Shadowing →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openTopicInSrs(tp.id)}
+                            className="btn-3d px-3 py-1.5 rounded-xl bg-[#FFB8D0] border-2 border-[#564238] shadow-[0_2px_0_#564238] text-xs font-black text-[#564238]"
+                          >
+                            🃏 Thẻ SRS
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {tp.vocab.slice(0, 6).map((tv) => (
+                          <button
+                            key={tv.id}
+                            type="button"
+                            onClick={() => speakKorean(tv.ko, { rate: state.ttsRate })}
+                            className="text-left p-2.5 rounded-xl bg-white/95 hover:bg-white border border-[#564238]/15 transition"
+                          >
+                            <div className="font-kr font-black text-sm text-[#564238] flex items-center justify-between gap-1">
+                              <span>{tv.ko}</span>
+                              <Volume2 className="w-3.5 h-3.5 text-[#355C7D] shrink-0" />
+                            </div>
+                            <div className="text-[11px] font-bold text-[#8E3B5A] truncate">{tv.vi}</div>
+                            {tv.hanjaVi && (
+                              <div className="text-[10px] font-black text-[#6B4E16] truncate">
+                                Hán-Việt: {tv.hanjaVi}
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

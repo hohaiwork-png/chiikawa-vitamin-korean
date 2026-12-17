@@ -1,6 +1,21 @@
 import React from 'react';
-import { Award, Check, ExternalLink, Flame, Gift, Layers, LogIn, Mic, PenTool, Sparkles } from 'lucide-react';
+import {
+  Award,
+  BookMarked,
+  Check,
+  Coffee,
+  ExternalLink,
+  Flame,
+  Gift,
+  Layers,
+  LogIn,
+  Mic,
+  PenTool,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
 import { CHAPTERS, UNITS, getNextRecommendedUnit } from '../data/curriculum';
+import { getBossForChapter, getRecipe } from '../data/cafeCatalog';
 import { useProgress } from '../context/ProgressContext';
 import { CHIIKAWA_BADGES } from '../engines/srsScheduler';
 import { Mascot } from '../components/Mascot';
@@ -12,6 +27,8 @@ interface RoadmapViewProps {
 export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
   const {
     state,
+    cafeLevel,
+    totalVocabCount,
     authUser,
     authNeedsExternalBrowser,
     dueSrsCount,
@@ -19,6 +36,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
     signInWithGoogle,
     setView,
     setActiveBook,
+    openVipBoss,
     claimQuest,
   } = useProgress();
 
@@ -28,14 +46,14 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
   const totalDone = state.completedUnits.length;
 
   return (
-    <div className="animate-fade space-y-6 pb-20 lg:pb-8">
+    <div className="animate-fade space-y-6 pb-24 xl:pb-8">
       {/* Compact Google Cloud Sign-In Prompt (when signed out) */}
       {!authUser && (
         <div className="p-3.5 sm:px-5 rounded-3xl bg-gradient-to-r from-[#EEF7FF] via-[#FFFBF7] to-[#FFE0EB]/60 border-2 border-[#A8DAFF] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Mascot who="hachiware" className="w-9 h-9" />
             <div className="text-xs sm:text-sm font-bold text-[#564238]">
-              Đăng nhập <strong>Google</strong> để tự động lưu &amp; đồng bộ tiến độ SRS, Streak và Canvas giữa điện thoại và máy tính!
+              Đăng nhập <strong>Google</strong> để tự động lưu &amp; đồng bộ tiến độ Quán Cà Phê RPG, SRS, Streak và Canvas giữa các thiết bị!
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -61,42 +79,95 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
       )}
       {/* Hero Banner with Seoul Cafe Art */}
       <section className="chii-card overflow-hidden">
-        <div className="relative min-h-[210px] sm:min-h-[235px] flex items-end">
+        <div className="relative min-h-[215px] sm:min-h-[245px] flex items-end">
           <img
             src="/hero-seoul-cafe.jpg"
             alt="Chiikawa, Hachiware và Usagi học tiếng Hàn tại quán cà phê Seoul"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#4A3728]/90 via-[#4A3728]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#3B2A20]/92 via-[#3B2A20]/48 to-transparent" />
           <div className="relative z-10 w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-4 text-white">
             <div className="space-y-1.5 max-w-xl">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE0EB] text-[#8E3B5A] text-[11px] font-black">
-                <Sparkles className="w-3.5 h-3.5" /> Vitamin Korean 1+2 • Output-First v2
+                <Sparkles className="w-3.5 h-3.5" /> Vitamin Korean 1+2 • v3.0 RPG &amp; 15 Topic Packs
               </div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-sm">
-                Học tiếng Hàn thực chiến cùng Chiikawa
+                Học tiếng Hàn &amp; Mở Quán Cà Phê Seoul cùng Chiikawa
               </h1>
               <p className="text-xs sm:text-sm text-[#FFF6EE]/95 font-medium leading-relaxed">
-                30 bối cảnh Roleplay 3 lượt • Canvas chấm nét Hangul 60fps • Phát âm chuẩn từ điển • SRS ôn thông minh
+                {totalVocabCount} từ vựng đa nguồn kèm Hán-Việt • 15 Topic &amp; Shadowing • 5 Minigame RPG &amp; 10 Thực khách VIP
               </p>
             </div>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setView('lesson', { unitId: nextUnit.id, lessonTab: 'output' })}
-                className="btn-3d px-5 py-3 rounded-2xl bg-[#FFB8D0] hover:bg-[#FFA3C2] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-2"
+                className="btn-3d px-4 py-2.5 rounded-2xl bg-[#FFB8D0] hover:bg-[#FFA3C2] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-1.5"
               >
                 <Mic className="w-4 h-4" /> Học tiếp: Bài {nextUnit.code}
               </button>
               <button
                 type="button"
-                onClick={() => setView('canvas', { unitId: nextUnit.id })}
-                className="btn-3d px-4 py-3 rounded-2xl bg-[#FFE08A] hover:bg-[#FFD76B] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-1.5"
+                onClick={() => setView('topics')}
+                className="btn-3d px-3.5 py-2.5 rounded-2xl bg-[#DCF0FF] hover:bg-[#C2E5FF] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-1.5"
               >
-                <PenTool className="w-4 h-4" /> Luyện viết Canvas
+                <BookMarked className="w-4 h-4" /> 15 Topic
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('cafe')}
+                className="btn-3d px-3.5 py-2.5 rounded-2xl bg-[#FFE08A] hover:bg-[#FFD76B] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-1.5"
+              >
+                <Coffee className="w-4 h-4" /> Quán &amp; Game
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('canvas', { unitId: nextUnit.id })}
+                className="btn-3d px-3.5 py-2.5 rounded-2xl bg-[#D6F5E7] hover:bg-[#BCECD7] text-[#564238] text-xs sm:text-sm font-black border-2 border-[#564238] shadow-[0_4px_0_#564238] inline-flex items-center gap-1.5"
+              >
+                <PenTool className="w-4 h-4" /> Viết tay
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Mini Seoul Cafe RPG Status Card */}
+      <section className="rounded-3xl bg-gradient-to-r from-[#FFF2CC] via-[#FFF9F2] to-[#FFE0EB] border-2 border-[#564238] shadow-[0_4px_0_#564238] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-white border-2 border-[#564238] flex items-center justify-center shrink-0">
+            <Mascot
+              who={state.cafeRpg?.companion || 'chiikawa'}
+              mood="happy"
+              outfitId={state.cafeRpg?.equippedOutfit}
+              className="w-11 h-11"
+            />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded-full bg-[#564238] text-white text-[10px] font-black">
+                Lv.{cafeLevel.level} • {cafeLevel.tier.badge}
+              </span>
+              <span className="text-xs font-black text-[#D95B87]">
+                🍓 {state.cafeRpg?.berryCoins ?? 0} Xu Dâu
+              </span>
+              <span className="text-xs font-black text-[#2F6F55]">
+                📖 {state.cafeRpg?.unlockedRecipes?.length ?? 2}/12 Công thức
+              </span>
+            </div>
+            <div className="text-sm sm:text-base font-black text-[#564238] mt-0.5">
+              ☕ {cafeLevel.tier.viName}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setView('cafe')}
+            className="btn-3d px-4 py-2 rounded-2xl bg-[#FFB8D0] border-2 border-[#564238] shadow-[0_3px_0_#564238] text-xs font-black text-[#564238]"
+          >
+            ☕ Vào Quán &amp; 5 Minigame →
+          </button>
         </div>
       </section>
 
@@ -376,6 +447,49 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
                     </div>
                   );
                 })}
+                {(() => {
+                  const boss = getBossForChapter(ch.id);
+                  if (!boss) return null;
+                  const defeated = (state.cafeRpg?.defeatedBosses || []).includes(boss.id);
+                  const recipe = getRecipe(boss.unlockRecipeId);
+                  return (
+                    <div
+                      className={`mt-2 p-3.5 rounded-3xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        defeated
+                          ? 'bg-[#D6F5E7]/50 border-[#69C9A0]'
+                          : 'bg-gradient-to-r from-[#FFE0EB] to-[#FFF2CC] border-[#564238]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-white border-2 border-[#564238] flex items-center justify-center text-xl shrink-0">
+                          {boss.emoji}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-black text-[#8E3B5A] flex items-center gap-1">
+                            <Swords className="w-3.5 h-3.5" />
+                            <span>
+                              Thực khách VIP Chương {ch.num}: {boss.nameVi}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-bold text-[#6E5644] truncate">
+                            {defeated
+                              ? `✓ Đã chinh phục! Công thức ${recipe?.emoji || ''} ${recipe?.viName || ''} đang sinh lời 🍓`
+                              : `Thắng trận để mở khóa ${recipe?.emoji || ''} ${recipe?.viName || ''} & +${boss.rewardCoins} 🍓`}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openVipBoss(boss.id)}
+                        className={`btn-3d px-4 py-2 rounded-2xl border-2 border-[#564238] shadow-[0_3px_0_#564238] text-xs font-black text-[#564238] shrink-0 ${
+                          defeated ? 'bg-white' : 'bg-[#FFB8D0]'
+                        }`}
+                      >
+                        ⚔️ {defeated ? 'Tái đấu VIP' : 'Thử thách Boss VIP'}
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             </section>
           );

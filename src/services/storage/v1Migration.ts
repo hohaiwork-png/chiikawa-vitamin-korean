@@ -1,4 +1,4 @@
-import type { UserProgressState } from '../../types/curriculum';
+import type { CafeRpgState, MascotId, UserProgressState } from '../../types/curriculum';
 import {
   createDailyQuests,
   evaluateUnlockedBadges,
@@ -12,6 +12,86 @@ export const V2_STORAGE_KEY = 'chii_vk_v2_state';
 
 function generateProfileId(): string {
   return `chii-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function createDefaultCafeRpgState(): CafeRpgState {
+  return {
+    companion: 'chiikawa',
+    berryCoins: 50,
+    totalCoinsEarned: 50,
+    ownedItems: [],
+    equippedDecor: [],
+    equippedOutfit: '',
+    unlockedRecipes: ['recipe-americano', 'recipe-strawberry-cake'],
+    defeatedBosses: [],
+    powerUps: {
+      hint5050: 1,
+      heartPotion: 1,
+    },
+    doubleCoinUntil: 0,
+    minigameBestScores: {},
+  };
+}
+
+function normalizeCafeRpg(raw: unknown): CafeRpgState {
+  const base = createDefaultCafeRpgState();
+  if (!raw || typeof raw !== 'object') return base;
+  const obj = raw as Record<string, unknown>;
+  const strArr = (val: unknown, max: number): string[] =>
+    Array.isArray(val) ? val.filter((v): v is string => typeof v === 'string').slice(0, max) : [];
+  const companion: MascotId =
+    obj.companion === 'hachiware' || obj.companion === 'usagi' || obj.companion === 'chiikawa'
+      ? obj.companion
+      : base.companion;
+  const berryCoins =
+    typeof obj.berryCoins === 'number' && Number.isFinite(obj.berryCoins)
+      ? Math.max(0, Math.min(10000000, Math.round(obj.berryCoins)))
+      : base.berryCoins;
+  const totalCoinsEarned =
+    typeof obj.totalCoinsEarned === 'number' && Number.isFinite(obj.totalCoinsEarned)
+      ? Math.max(berryCoins, Math.min(10000000, Math.round(obj.totalCoinsEarned)))
+      : Math.max(base.totalCoinsEarned, berryCoins);
+  const rawPower =
+    obj.powerUps && typeof obj.powerUps === 'object'
+      ? (obj.powerUps as Record<string, unknown>)
+      : {};
+  const clampPower = (v: unknown, fallback: number) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? Math.max(0, Math.min(99, Math.round(v)))
+      : fallback;
+  const rawScores =
+    obj.minigameBestScores && typeof obj.minigameBestScores === 'object'
+      ? (obj.minigameBestScores as Record<string, unknown>)
+      : {};
+  const minigameBestScores: Record<string, number> = {};
+  for (const [k, v] of Object.entries(rawScores).slice(0, 20)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      minigameBestScores[k] = Math.round(v);
+    }
+  }
+  const unlockedRecipes = strArr(obj.unlockedRecipes, 24);
+  for (const starter of base.unlockedRecipes) {
+    if (!unlockedRecipes.includes(starter)) unlockedRecipes.unshift(starter);
+  }
+  return {
+    companion,
+    berryCoins,
+    totalCoinsEarned,
+    ownedItems: strArr(obj.ownedItems, 40),
+    equippedDecor: strArr(obj.equippedDecor, 16),
+    equippedOutfit: typeof obj.equippedOutfit === 'string' ? obj.equippedOutfit.slice(0, 40) : '',
+    unlockedRecipes: unlockedRecipes.slice(0, 24),
+    defeatedBosses: strArr(obj.defeatedBosses, 20),
+    powerUps: {
+      hint5050: clampPower(rawPower.hint5050, base.powerUps.hint5050),
+      heartPotion: clampPower(rawPower.heartPotion, base.powerUps.heartPotion),
+    },
+    doubleCoinUntil:
+      typeof obj.doubleCoinUntil === 'number' && Number.isFinite(obj.doubleCoinUntil)
+        ? Math.max(0, Math.floor(obj.doubleCoinUntil))
+        : 0,
+    minigameBestScores,
+  };
 }
 
 export function createDefaultState(now = new Date()): UserProgressState {
@@ -42,20 +122,22 @@ export function createDefaultState(now = new Date()): UserProgressState {
     spokenUnits: [],
     roleplayCompletedUnits: [],
     masteredWords: [],
+    masteredGrammar: [],
     writtenWords: [],
     canvasBestScores: {},
     srsCards: {},
     mistakeBank: [],
     unlockedBadges: [],
     topikBestScores: {},
+    cafeRpg: createDefaultCafeRpgState(),
     updatedAt: now.getTime(),
   };
 }
 
 /**
- * Safely migrates either a v1 (`chii_vk_output_v3`) JSON backup or a partial v2 JSON object
- * into a fully valid v2 `UserProgressState` without losing any XP, completed units, spoken units,
- * mastered vocabulary, or written words.
+ * Safely migrates either a v1 (`chii_vk_output_v3`) JSON backup or a partial v2/v3 JSON object
+ * into a fully valid `UserProgressState` without losing any XP, completed units, spoken units,
+ * mastered vocabulary, written words, grammar mastery, or Seoul Cafe RPG progress.
  */
 export function migrateImportedProgress(raw: unknown, now = new Date()): UserProgressState {
   const base = createDefaultState(now);
@@ -122,6 +204,7 @@ export function migrateImportedProgress(raw: unknown, now = new Date()): UserPro
     spokenUnits: strArr(obj.spokenUnits),
     roleplayCompletedUnits: strArr(obj.roleplayCompletedUnits),
     masteredWords,
+    masteredGrammar: strArr(obj.masteredGrammar).slice(0, 150),
     writtenWords: strArr(obj.writtenWords),
     canvasBestScores:
       obj.canvasBestScores && typeof obj.canvasBestScores === 'object'
@@ -136,6 +219,7 @@ export function migrateImportedProgress(raw: unknown, now = new Date()): UserPro
       obj.topikBestScores && typeof obj.topikBestScores === 'object'
         ? (obj.topikBestScores as Record<string, number>)
         : {},
+    cafeRpg: normalizeCafeRpg(obj.cafeRpg),
     updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : now.getTime(),
   };
 

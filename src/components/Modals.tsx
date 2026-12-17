@@ -51,7 +51,7 @@ export const BackupModal: React.FC<{ open: boolean; onClose: () => void }> = ({ 
 
   return (
     <div className="fixed inset-0 z-50 bg-[#4A3728]/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-[#FFB8D0] space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="chii-card max-w-lg w-full p-6 shadow-2xl border-2 border-[#FFB8D0] space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-[#564238] flex items-center gap-2">
             <Cloud className="w-5 h-5 text-[#2F6F55]" /> Tài khoản Google &amp; Đồng bộ Cloud
@@ -227,7 +227,7 @@ export const HeartsModal: React.FC<{ open: boolean; onClose: () => void }> = ({ 
 
   return (
     <div className="fixed inset-0 z-50 bg-[#4A3728]/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-[#FFB8D0] text-center space-y-4">
+      <div className="chii-card max-w-sm w-full p-6 shadow-2xl border-2 border-[#FFB8D0] text-center space-y-4">
         <div className="flex justify-center">
           <Mascot who="chiikawa" className="w-16 h-16 float-slow" />
         </div>
@@ -265,7 +265,7 @@ export const BadgesModal: React.FC<{ open: boolean; onClose: () => void }> = ({ 
 
   return (
     <div className="fixed inset-0 z-50 bg-[#4A3728]/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-[#CBB8FF] space-y-4 max-h-[88vh] overflow-y-auto">
+      <div className="chii-card max-w-2xl w-full p-6 shadow-2xl border-2 border-[#FFB8D0] space-y-4 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-[#564238] flex items-center gap-2">
             <Award className="w-5 h-5 text-[#6A4C93]" /> Bộ sưu tập Huy hiệu Chiikawa (

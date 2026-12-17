@@ -77,6 +77,14 @@ def collect_items() -> list[tuple[str, str]]:
     for m in re.finditer(r"partnerKo:\s*'([^']+)'", rp_raw):
         add(m.group(1), "female")
 
+    # Extract all new v3.0 Topic Pack vocabulary Korean headwords (ko-KR-SunHiNeural)
+    for tfname in ("topicsBook1.ts", "topicsBook2.ts"):
+        tpath = ROOT / "src" / "data" / "topics" / tfname
+        if tpath.exists():
+            traw = tpath.read_text(encoding="utf-8")
+            for m in re.finditer(r"v\(\s*'tp-[^']+'\s*,\s*'([^']+)'", traw):
+                add(m.group(1), "female")
+
     return list(items.values())
 
 

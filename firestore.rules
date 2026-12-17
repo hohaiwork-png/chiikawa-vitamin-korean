@@ -2,36 +2,18 @@ rules_version = '2';
 
 // Assumed Data Model:
 // Collection userProgress (ID: Firebase Auth UID) ->
-//   uid: string (required, immutable, == userId, size <= 128)
-//   schemaVersion: int (required, == 2)
-//   displayName: string (required, size 1..80)
-//   activeBook: int (required, 1 or 2)
-//   activeUnitId: string (required, size 1..16)
-//   ttsRate: number (required, 0.5..1.5)
-//   soundOn: bool (required)
-//   hearts: int (required, 0..5)
-//   streak: int (required, 0..10000)
-//   bestStreak: int (required, 0..10000)
-//   streakFreezes: int (required, 0..2)
-//   lastStudyDate: string (required, size <= 16)
-//   lastFreezeGrantWeek: string (required, size <= 16)
-//   xp: int (required, 0..10000000)
-//   dailyXp: int (required, 0..100000)
-//   dailyGoal: int (required, 20..500)
-//   dailyDate: string (required, size 1..16)
-//   dailyQuests: list (required, size <= 5)
-//   completedUnits: list (required, size <= 30)
-//   spokenUnits: list (required, size <= 30)
-//   roleplayCompletedUnits: list (required, size <= 30)
-//   masteredWords: list (required, size <= 250)
-//   writtenWords: list (required, size <= 300)
-//   canvasBestScores: map (required, keys <= 300)
-//   srsCards: map (required, keys <= 250)
-//   mistakeBank: list (required, size <= 100)
-//   unlockedBadges: list (required, size <= 30)
-//   topikBestScores: map (required, keys <= 10)
-//   createdAt: int (required, immutable, > 0)
-//   updatedAt: int (required, > 0)
+//   Required (30 core fields, backward compatible with v2 docs):
+//     uid, schemaVersion (== 2), displayName (1..80), activeBook (1|2), activeUnitId (1..16),
+//     ttsRate (0.5..1.5), soundOn (bool), hearts (0..5), streak (0..10000), bestStreak (0..10000),
+//     streakFreezes (0..2), lastStudyDate (<=16), lastFreezeGrantWeek (<=16), xp (0..10000000),
+//     dailyXp (0..100000), dailyGoal (20..500), dailyDate (1..16), dailyQuests (<=5),
+//     completedUnits (<=30), spokenUnits (<=30), roleplayCompletedUnits (<=30),
+//     masteredWords (<=1000), writtenWords (<=500), canvasBestScores (<=500 keys),
+//     srsCards (<=1000 keys), mistakeBank (<=100), unlockedBadges (<=30),
+//     topikBestScores (<=10 keys), createdAt (int > 0, immutable), updatedAt (int >= createdAt).
+//   Optional (v3.0 expansions, strictly validated when present):
+//     masteredGrammar: list (size <= 150)
+//     cafeRpg: map (only allowed 11 keys, strict scalar/list/map type & size bounds)
 //
 // Access Matrix:
 // Collection userProgress ->
@@ -64,7 +46,7 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    function progressFields() {
+    function requiredProgressFields() {
       return [
         'uid',
         'schemaVersion',
@@ -99,6 +81,43 @@ service cloud.firestore {
       ];
     }
 
+    function allowedProgressFields() {
+      return [
+        'uid',
+        'schemaVersion',
+        'displayName',
+        'activeBook',
+        'activeUnitId',
+        'ttsRate',
+        'soundOn',
+        'hearts',
+        'streak',
+        'bestStreak',
+        'streakFreezes',
+        'lastStudyDate',
+        'lastFreezeGrantWeek',
+        'xp',
+        'dailyXp',
+        'dailyGoal',
+        'dailyDate',
+        'dailyQuests',
+        'completedUnits',
+        'spokenUnits',
+        'roleplayCompletedUnits',
+        'masteredWords',
+        'masteredGrammar',
+        'writtenWords',
+        'canvasBestScores',
+        'srsCards',
+        'mistakeBank',
+        'unlockedBadges',
+        'topikBestScores',
+        'cafeRpg',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
     function isValidProgressScalars(data) {
       return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
         && data.schemaVersion is int && data.schemaVersion == 2
@@ -126,20 +145,69 @@ service cloud.firestore {
         && data.completedUnits is list && data.completedUnits.size() <= 30
         && data.spokenUnits is list && data.spokenUnits.size() <= 30
         && data.roleplayCompletedUnits is list && data.roleplayCompletedUnits.size() <= 30
-        && data.masteredWords is list && data.masteredWords.size() <= 250
-        && data.writtenWords is list && data.writtenWords.size() <= 300
-        && data.canvasBestScores is map && data.canvasBestScores.keys().size() <= 300
-        && data.srsCards is map && data.srsCards.keys().size() <= 250
+        && data.masteredWords is list && data.masteredWords.size() <= 1000
+        && data.writtenWords is list && data.writtenWords.size() <= 500
+        && data.canvasBestScores is map && data.canvasBestScores.keys().size() <= 500
+        && data.srsCards is map && data.srsCards.keys().size() <= 1000
         && data.mistakeBank is list && data.mistakeBank.size() <= 100
         && data.unlockedBadges is list && data.unlockedBadges.size() <= 30
         && data.topikBestScores is map && data.topikBestScores.keys().size() <= 10;
     }
 
+    function isValidCafeRpg(rpg) {
+      return rpg is map
+        && rpg.keys().hasAll([
+          'companion',
+          'berryCoins',
+          'totalCoinsEarned',
+          'ownedItems',
+          'equippedDecor',
+          'equippedOutfit',
+          'unlockedRecipes',
+          'defeatedBosses',
+          'powerUps',
+          'doubleCoinUntil',
+          'minigameBestScores'
+        ])
+        && rpg.keys().hasOnly([
+          'companion',
+          'berryCoins',
+          'totalCoinsEarned',
+          'ownedItems',
+          'equippedDecor',
+          'equippedOutfit',
+          'unlockedRecipes',
+          'defeatedBosses',
+          'powerUps',
+          'doubleCoinUntil',
+          'minigameBestScores'
+        ])
+        && rpg.companion is string && (rpg.companion == 'chiikawa' || rpg.companion == 'hachiware' || rpg.companion == 'usagi')
+        && rpg.berryCoins is int && rpg.berryCoins >= 0 && rpg.berryCoins <= 10000000
+        && rpg.totalCoinsEarned is int && rpg.totalCoinsEarned >= 0 && rpg.totalCoinsEarned <= 10000000
+        && rpg.ownedItems is list && rpg.ownedItems.size() <= 40
+        && rpg.equippedDecor is list && rpg.equippedDecor.size() <= 16
+        && rpg.equippedOutfit is string && rpg.equippedOutfit.size() <= 40
+        && rpg.unlockedRecipes is list && rpg.unlockedRecipes.size() <= 24
+        && rpg.defeatedBosses is list && rpg.defeatedBosses.size() <= 20
+        && rpg.powerUps is map && rpg.powerUps.keys().hasOnly(['hint5050', 'heartPotion'])
+        && rpg.powerUps.get('hint5050', 0) is int && rpg.powerUps.get('hint5050', 0) >= 0 && rpg.powerUps.get('hint5050', 0) <= 99
+        && rpg.powerUps.get('heartPotion', 0) is int && rpg.powerUps.get('heartPotion', 0) >= 0 && rpg.powerUps.get('heartPotion', 0) <= 99
+        && rpg.doubleCoinUntil is int && rpg.doubleCoinUntil >= 0
+        && rpg.minigameBestScores is map && rpg.minigameBestScores.keys().size() <= 20;
+    }
+
+    function isValidOptionalV3Fields(data) {
+      return (!('masteredGrammar' in data) || (data.masteredGrammar is list && data.masteredGrammar.size() <= 150))
+        && (!('cafeRpg' in data) || isValidCafeRpg(data.cafeRpg));
+    }
+
     function isValidProgress(data) {
-      return hasRequiredFields(data, progressFields())
-        && hasOnlyAllowedFields(data, progressFields())
+      return hasRequiredFields(data, requiredProgressFields())
+        && hasOnlyAllowedFields(data, allowedProgressFields())
         && isValidProgressScalars(data)
-        && isValidProgressCollections(data);
+        && isValidProgressCollections(data)
+        && isValidOptionalV3Fields(data);
     }
 
     match /userProgress/{userId} {
