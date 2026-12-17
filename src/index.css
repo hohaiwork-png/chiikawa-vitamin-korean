@@ -89,35 +89,64 @@
   color: #D7C4B6;
 }
 
-/* Keep dark espresso text crisp when placed on bright pastel badges/buttons inside dark mode */
+/* Explicitly preserve bright cream text on cocoa-adapted dark containers */
+[data-theme='dark'] nav .text-\[\#6E5644\],
+[data-theme='dark'] .bg-\[\#FFF7E6\],
+[data-theme='dark'] .bg-\[\#FFF7E6\] > .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#FFF7E6\] > .text-\[\#6E5644\],
+[data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#6E5644\],
+[data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#7D6654\],
+[data-theme='dark'] .bg-\[\#FFFDFB\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#FFFDFB\] .text-\[\#6E5644\],
+[data-theme='dark'] .bg-\[\#FFFDFB\] .text-\[\#7D6654\] {
+  color: #FBF3EC !important;
+}
+
+[data-theme='dark'] .bg-\[\#FFFBF7\] .text-\[\#8C7360\],
+[data-theme='dark'] .bg-\[\#FFFDFB\] .text-\[\#8C7360\] {
+  color: #D7C4B6 !important;
+}
+
+/* Keep dark espresso text crisp ONLY on actual bright pastel pills/buttons/cards inside dark mode */
 [data-theme='dark'] .pastel-chip,
-[data-theme='dark'] [class*='bg-[#FFE'],
-[data-theme='dark'] [class*='bg-[#FFF2'],
-[data-theme='dark'] [class*='bg-[#DCF'],
-[data-theme='dark'] [class*='bg-[#D6F'],
-[data-theme='dark'] [class*='bg-[#D4F'],
-[data-theme='dark'] [class*='bg-[#EAE'],
-[data-theme='dark'] [class*='bg-[#FFB'],
-[data-theme='dark'] [class*='bg-[#A8D'],
-[data-theme='dark'] [class*='bg-[#A3E'],
-[data-theme='dark'] [class*='bg-[#CBB'],
-[data-theme='dark'] [class*='bg-[#E4F'],
-[data-theme='dark'] [class*='bg-[#F9D'],
-[data-theme='dark'] [class*='bg-[#DDE'],
-[data-theme='dark'] [class*='from-[#'] {
+[data-theme='dark'] .bg-\[\#FFE0EB\],
+[data-theme='dark'] .bg-\[\#FFF2CC\],
+[data-theme='dark'] .bg-\[\#FFB8D0\],
+[data-theme='dark'] .bg-\[\#FFE08A\],
+[data-theme='dark'] .bg-\[\#DCF0FF\],
+[data-theme='dark'] .bg-\[\#D6F5E7\],
+[data-theme='dark'] .bg-\[\#D4F4F0\],
+[data-theme='dark'] .bg-\[\#EAE2FF\],
+[data-theme='dark'] .bg-\[\#A8DAFF\],
+[data-theme='dark'] .bg-\[\#A8E6CF\],
+[data-theme='dark'] .bg-\[\#A3E4C8\],
+[data-theme='dark'] .bg-\[\#CBB8FF\],
+[data-theme='dark'] .bg-\[\#E4F7D2\],
+[data-theme='dark'] .bg-\[\#F9DDF8\],
+[data-theme='dark'] .bg-\[\#DDE6FF\],
+[data-theme='dark'] .bg-\[\#FFE5D4\],
+[data-theme='dark'] [class*='from-[#'],
+[data-theme='dark'] [style*='background-color'] {
   color: #4A372D !important;
 }
 
+[data-theme='dark'] .bg-\[\#FFE0EB\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#FFF2CC\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#FFB8D0\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#DCF0FF\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#D6F5E7\] .text-\[\#564238\],
+[data-theme='dark'] .bg-\[\#A8E6CF\] .text-\[\#564238\],
 [data-theme='dark'] [class*='from-[#'] .text-\[\#564238\],
-[data-theme='dark'] [class*='bg-[#FF'] .text-\[\#564238\],
-[data-theme='dark'] [class*='bg-[#D'] .text-\[\#564238\],
-[data-theme='dark'] [class*='bg-[#E'] .text-\[\#564238\] {
+[data-theme='dark'] [style*='background-color'] .text-\[\#564238\] {
   color: #4A372D !important;
 }
 
 [data-theme='dark'] [class*='from-[#'] .text-\[\#6E5644\],
 [data-theme='dark'] [class*='from-[#'] .text-\[\#7D6654\],
-[data-theme='dark'] [class*='from-[#'] .text-\[\#8C7360\] {
+[data-theme='dark'] [class*='from-[#'] .text-\[\#8C7360\],
+[data-theme='dark'] [style*='background-color'] .text-\[\#6E5644\],
+[data-theme='dark'] [style*='background-color'] .text-\[\#7D6654\] {
   color: #5E4739 !important;
 }
 

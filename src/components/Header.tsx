@@ -40,10 +40,10 @@ const DESKTOP_NAV: {
   { id: 'lesson', label: 'Bài học', icon: Mic },
   { id: 'topics', label: 'Kho Topic', icon: BookMarked },
   { id: 'cafe', label: 'Quán & Game', icon: Coffee },
-  { id: 'flashcards', label: 'Thẻ SRS', icon: Layers },
-  { id: 'canvas', label: 'Viết tay', icon: PenTool },
+  { id: 'flashcards', label: 'SRS', icon: Layers },
+  { id: 'canvas', label: 'Viết', icon: PenTool },
   { id: 'phonetics', label: 'Phát âm', icon: Volume2 },
-  { id: 'topik', label: 'TOPIK I', icon: Trophy },
+  { id: 'topik', label: 'TOPIK', icon: Trophy },
 ];
 
 const MOBILE_PRIMARY: {
@@ -136,25 +136,25 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#FFFBF7]/95 backdrop-blur-md border-b-2 border-[#F4E1E6]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-1.5 overflow-hidden">
           {/* Brand Logo */}
           <button
             type="button"
             onClick={() => setView('roadmap')}
             className="flex items-center gap-2 text-left group shrink-0"
           >
-            <div className="w-10 h-10 rounded-full bg-[#FFE0EB] border-2 border-[#564238] flex items-center justify-center shadow-[0_3px_0_#564238] group-hover:scale-105 transition overflow-hidden">
+            <div className="w-9 h-9 rounded-full bg-[#FFE0EB] border-2 border-[#564238] flex items-center justify-center shadow-[0_2px_0_#564238] group-hover:scale-105 transition overflow-hidden">
               <Mascot
                 who={state.cafeRpg?.companion || 'chiikawa'}
                 outfitId={state.cafeRpg?.equippedOutfit}
-                className="w-9 h-9"
+                className="w-8 h-8"
               />
             </div>
             <div className="leading-tight hidden sm:block">
-              <div className="font-black text-[#564238] text-sm tracking-tight">
+              <div className="font-black text-[#564238] text-xs sm:text-sm tracking-tight whitespace-nowrap">
                 Chiikawa <span className="text-[#D95B87]">Korean</span>
               </div>
-              <div className="text-[10px] font-bold text-[#8C7360]">
+              <div className="text-[10px] font-bold text-[#8C7360] hidden 2xl:block whitespace-nowrap">
                 Lv.{cafeLevel.level} • {cafeLevel.tier.viName}
               </div>
             </div>
@@ -163,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Desktop Single-Row Navigation */}
           <nav
             aria-label="Điều hướng chính"
-            className="hidden xl:flex items-center gap-0.5 bg-[#FFF7E6] p-1 rounded-2xl border-2 border-[#F4E1E6]"
+            className="hidden xl:flex items-center gap-0.5 bg-[#FFF7E6] p-1 rounded-2xl border-2 border-[#F4E1E6] shrink-0"
           >
             {DESKTOP_NAV.map((item) => {
               const Icon = item.icon;
@@ -174,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   data-nav-view={item.id}
                   onClick={() => setView(item.id)}
-                  className={`relative px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition flex items-center gap-1 ${
+                  className={`relative px-2 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition flex items-center gap-1 ${
                     active
                       ? 'bg-[#FFB8D0] text-[#564238] border border-[#564238] shadow-[0_2px_0_#564238]'
                       : 'text-[#6E5644] hover:bg-[#FFE0EB]/60'
@@ -183,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.label}</span>
                   {item.id === 'flashcards' && dueSrsCount > 0 && (
-                    <span className="ml-0.5 px-1.5 rounded-full bg-[#564238] text-white text-[9px] font-black">
+                    <span className="px-1 rounded-full bg-[#564238] text-white text-[9px] font-black">
                       {dueSrsCount > 99 ? '99+' : dueSrsCount}
                     </span>
                   )}
@@ -192,21 +192,18 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-1.5">
+          {/* Right Action Cluster (fits cleanly in 1280px) */}
+          <div className="flex items-center gap-1 shrink-0">
             {/* Global Quick Search */}
             <button
               type="button"
               onClick={() => setQuickSearchOpen(true)}
               data-quick-search-btn="true"
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFF7E6] hover:bg-[#FFE0EB] border border-[#F4E1E6] text-[#564238] text-xs font-extrabold transition"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#FFF7E6] hover:bg-[#FFE0EB] border border-[#F4E1E6] text-[#564238] text-xs font-extrabold transition"
               title="Tìm nhanh ~690 từ vựng, Hán-Việt, ngữ pháp (⌘K / Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5 text-[#D95B87]" />
-              <span className="hidden md:inline text-[11px]">Tìm</span>
-              <kbd className="hidden lg:inline px-1 py-0.2 rounded bg-white/80 text-[9px] font-black text-[#8C7360] border border-[#F4E1E6]">
-                ⌘K
-              </kbd>
+              <kbd className="hidden md:inline text-[10px] font-black text-[#8C7360]">⌘K</kbd>
             </button>
 
             {/* Berry Coins -> Cafe Shop */}
@@ -222,21 +219,21 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Streak */}
             <div
-              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-xl bg-[#FFF2CC] border-2 border-[#FFE08A] text-[#6B4E16] text-xs font-black"
+              className="hidden sm:flex items-center gap-0.5 px-2 py-1 rounded-xl bg-[#FFF2CC] border-2 border-[#FFE08A] text-[#6B4E16] text-xs font-black"
               title={`Chuỗi ${state.streak} ngày học • Khiên Freeze: ${state.streakFreezes}`}
             >
               <span>🔥</span>
               <span>{state.streak}</span>
               {state.streakFreezes > 0 && (
-                <Shield className="w-3 h-3 fill-[#A8DAFF] text-[#355C7D]" />
+                <Shield className="w-3 h-3 fill-[#A8DAFF] text-[#355C7D] hidden 2xl:inline" />
               )}
             </div>
 
-            {/* Hearts */}
+            {/* Hearts (visible on wide screens or via mobile menu) */}
             <button
               type="button"
               onClick={onOpenHearts}
-              className="hidden md:flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-600 text-xs font-black transition"
+              className="hidden 2xl:flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-600 text-xs font-black transition"
               title="Số tim (nhấn để hồi tim miễn phí)"
             >
               <span>❤️</span>
@@ -248,7 +245,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={toggleTheme}
               data-theme-toggle="true"
-              className="p-2 rounded-xl bg-[#FFF2CC] hover:bg-[#FFE599] border border-[#FFE08A] text-[#564238] transition"
+              className="p-1.5 rounded-xl bg-[#FFF2CC] hover:bg-[#FFE599] border border-[#FFE08A] text-[#564238] transition"
               title={theme === 'dark' ? 'Chuyển sang giao diện Kem Sữa Sáng' : 'Chuyển sang giao diện Ca-cao Ấm Tối'}
               aria-label="Chuyển đổi giao diện Sáng / Tối"
             >
@@ -259,7 +256,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={toggleFocusMode}
-              className="hidden md:inline-flex p-2 rounded-xl bg-[#DCF0FF] hover:bg-[#C2E5FF] border border-[#A8DAFF] text-[#355C7D] transition"
+              className="hidden lg:inline-flex p-1.5 rounded-xl bg-[#DCF0FF] hover:bg-[#C2E5FF] border border-[#A8DAFF] text-[#355C7D] transition"
               title="Bật chế độ Tập trung (ẩn thanh điều hướng phụ)"
               aria-label="Chế độ tập trung"
             >
@@ -270,7 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={toggleSound}
-              className="hidden sm:inline-flex p-2 rounded-xl bg-[#FFF7E6] hover:bg-[#FFE599] border border-[#F4E1E6] text-[#564238] transition"
+              className="hidden 2xl:inline-flex p-1.5 rounded-xl bg-[#FFF7E6] hover:bg-[#FFE599] border border-[#F4E1E6] text-[#564238] transition"
               title={state.soundOn ? 'Tắt âm thanh hiệu ứng' : 'Bật âm thanh hiệu ứng'}
               aria-label="Bật tắt âm thanh"
             >
@@ -282,7 +279,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenBackup}
-                className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-2xl bg-[#D6F5E7] hover:bg-[#BCECD7] border-2 border-[#564238] shadow-[0_2px_0_#564238] text-[#2F6F55] text-xs font-black transition"
+                className="flex items-center gap-1 pl-1 pr-2 py-1 rounded-2xl bg-[#D6F5E7] hover:bg-[#BCECD7] border-2 border-[#564238] shadow-[0_2px_0_#564238] text-[#2F6F55] text-xs font-black transition"
                 title={`Đã đăng nhập ${authUser.email || ''} • Nhấn để quản lý đồng bộ`}
               >
                 {authUser.photoURL ? (
@@ -295,7 +292,7 @@ export const Header: React.FC<HeaderProps> = ({
                 ) : (
                   <Cloud className="w-4 h-4" />
                 )}
-                <span className="hidden sm:inline max-w-[78px] truncate text-[#564238]">
+                <span className="hidden 2xl:inline max-w-[74px] truncate text-[#564238]">
                   {authUser.displayName?.split(' ')[0] || 'Đã lưu'}
                 </span>
                 {cloudSyncStatus === 'synced' && (
@@ -310,8 +307,8 @@ export const Header: React.FC<HeaderProps> = ({
                 title="Đăng nhập Google để lưu & đồng bộ tiến độ"
               >
                 <LogIn className="w-3.5 h-3.5 text-[#D95B87]" />
-                <span className="hidden sm:inline">Đăng nhập Google</span>
-                <span className="sm:hidden">Google</span>
+                <span className="hidden 2xl:inline">Đăng nhập Google</span>
+                <span className="2xl:hidden">Google</span>
               </button>
             )}
           </div>

@@ -85,16 +85,22 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ onOpenBadges }) => {
             alt="Chiikawa, Hachiware và Usagi học tiếng Hàn tại quán cà phê Seoul"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#3B2A20]/92 via-[#3B2A20]/48 to-transparent" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(to top, rgba(35,23,17,0.92) 0%, rgba(35,23,17,0.68) 48%, rgba(35,23,17,0.18) 100%)',
+            }}
+          />
           <div className="relative z-10 w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-4 text-white">
             <div className="space-y-1.5 max-w-xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE0EB] text-[#8E3B5A] text-[11px] font-black">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE0EB] text-[#8E3B5A] text-[11px] font-black shadow-sm">
                 <Sparkles className="w-3.5 h-3.5" /> Vitamin Korean 1+2 • v3.0 RPG &amp; 15 Topic Packs
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-sm">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]">
                 Học tiếng Hàn &amp; Mở Quán Cà Phê Seoul cùng Chiikawa
               </h1>
-              <p className="text-xs sm:text-sm text-[#FFF6EE]/95 font-medium leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#FFF6EE] font-semibold leading-relaxed [text-shadow:0_1px_6px_rgba(0,0,0,0.75)]">
                 {totalVocabCount} từ vựng đa nguồn kèm Hán-Việt • 15 Topic &amp; Shadowing • 5 Minigame RPG &amp; 10 Thực khách VIP
               </p>
             </div>
